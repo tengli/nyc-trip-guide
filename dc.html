@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FAF7F2">
+<title>12/22 华盛顿一日精编导览 · 步行+打车实景地图</title>
+<link rel="stylesheet" href="./vendor/leaflet.css">
+<script src="./vendor/leaflet.js"></script>
+<style>
+:root {
+  --bg: #FAF7F2; --surface: #FFFFFF; --soft: #F3EDE3; --border: #E6DDD0;
+  --ink: #1C1917; --ink2: #57534E; --ink3: #78716C;
+  --rose: #B50938; --rose-soft: #FFF1F4;
+  --blue: #0369A1; --blue-soft: #F0F9FF;
+  --amber: #D97706; --amber-soft: #FFFBEB;
+  --teal: #0F766E; --teal-soft: #F0FDFA;
+  --plum: #6D28D9; --plum-soft: #F5F3FF;
+  --shadow: 0 6px 22px rgba(28,25,23,0.12);
+  --shadow-sm: 0 2px 8px rgba(28,25,23,0.07);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px; line-height: 1.48;
+}
+button, a { font-family: inherit; }
+.app {
+  display: flex; flex-direction: column; height: 100dvh; height: 100vh; width: 100%;
+  max-width: 960px; margin: 0 auto; overflow: hidden; background: var(--bg); position: relative;
+}
+.header {
+  flex: 0 0 auto; z-index: 400;
+  background: rgba(250,247,242,0.95); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border); padding: calc(7px + var(--safe-t)) 10px 7px;
+}
+.trip-switch { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.trip-pills {
+  display: inline-flex; background: var(--soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px; gap: 2px; overflow-x: auto; scrollbar-width: none;
+}
+.trip-pills::-webkit-scrollbar { display: none; }
+.trip-pill {
+  padding: 4px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  text-decoration: none; color: var(--ink2); white-space: nowrap;
+}
+.trip-pill.active { background: var(--ink); color: #fff; box-shadow: var(--shadow-sm); }
+.clock {
+  font-size: 10.5px; font-weight: 700; color: var(--teal); background: var(--teal-soft);
+  border: 1px solid #99F6E4; padding: 3px 7px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+}
+.header-sub {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--ink2);
+}
+.header-sub strong { color: var(--ink); }
+
+.main { flex: 1 1 auto; position: relative; overflow: hidden; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+.view.active { display: flex; }
+
+.map-bar {
+  flex: 0 0 auto; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border);
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; z-index: 410;
+}
+.map-bar::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; height: 27px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink2);
+  font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+}
+.chip.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+.chip.blue-on { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+.map-wrap { flex: 1 1 auto; position: relative; width: 100%; overflow: hidden; background: #F5F1E8; }
+#map { width: 100%; height: 100%; z-index: 1; background: #F5F1E8; }
+.sp-lbl {
+  font-size: 10px; font-weight: 700; color: rgba(71,85,105,0.68); letter-spacing: 0.04em;
+  white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(255,255,255,0.85);
+}
+
+.map-legend {
+  position: absolute; left: 10px; top: 10px; z-index: 420;
+  background: rgba(255,255,255,0.93); border: 1px solid var(--border); border-radius: 10px;
+  padding: 5px 8px; font-size: 10.5px; font-weight: 700; color: var(--ink2);
+  display: flex; gap: 8px; align-items: center; box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+}
+.leg-line { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+.leg-dash { display: inline-block; width: 16px; border-top: 3px dashed #0284C7; vertical-align: middle; margin-right: 3px; }
+
+.map-fabs { position: absolute; right: 10px; top: 10px; z-index: 420; display: flex; flex-direction: column; gap: 6px; }
+.fab {
+  height: 34px; padding: 0 9px; border-radius: 10px; border: 1px solid rgba(28,25,23,0.12);
+  background: rgba(255,255,255,0.95); color: var(--ink); font-size: 11.5px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; box-shadow: var(--shadow-sm);
+}
+.fab.gps-on { background: #0284C7; color: #fff; border-color: #0284C7; }
+.gps-toast {
+  position: absolute; left: 10px; top: 44px; z-index: 420; background: rgba(28,25,23,0.86);
+  color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: none;
+}
+.gps-toast.show { display: block; }
+
+.pin-num {
+  width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; border: 2.5px solid #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.28); transition: transform 0.18s;
+}
+.pin-num.cat-museum { background: var(--rose); }
+.pin-num.cat-bonus { background: var(--plum); }
+.pin-num.cat-night { background: #1D4ED8; }
+.pin-num.cat-landmark { background: #475569; }
+.pin-num.cat-hotel { background: var(--teal); width: 30px; height: 30px; font-size: 13px; }
+.pin-num.cat-dining { background: var(--amber); }
+.pin-num.done { background: var(--teal) !important; }
+.pin-num.active { transform: scale(1.26); box-shadow: 0 0 0 5px rgba(181,9,56,0.25), 0 4px 12px rgba(0,0,0,0.35); }
+.pin-bonus {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--plum);
+  font-size: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+}
+.pin-label {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px;
+  background: rgba(255,255,255,0.95); color: var(--ink); font-size: 9.8px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.16); pointer-events: none;
+}
+.pin-label.pos-top { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 3px; }
+.pin-label.pos-right { left: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-left: 4px; }
+.pin-label.pos-left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-right: 4px; }
+.pin-bonus-lbl { display: none; font-size: 9px; color: #57534E; }
+#map.zoom-detail .pin-bonus-lbl { display: block; }
+
+.rail-wrap { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 430; pointer-events: none; }
+.rail {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 6px;
+  scroll-snap-type: x mandatory; scrollbar-width: none; pointer-events: auto;
+}
+.rail::-webkit-scrollbar { display: none; }
+.stop-card {
+  flex: 0 0 calc(100% - 34px); max-width: 390px; scroll-snap-align: center;
+  background: rgba(255,255,255,0.97); backdrop-filter: blur(12px);
+  border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow);
+}
+.stop-card.active { border-color: var(--rose); }
+.sc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+.num-pill { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; background: var(--rose); }
+.num-pill.cat-bonus { background: var(--plum); }
+.num-pill.cat-night { background: #1D4ED8; }
+.num-pill.cat-hotel { background: var(--teal); }
+.num-pill.cat-dining { background: var(--amber); }
+.num-pill.cat-landmark { background: #475569; }
+.sc-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 2px 0; }
+.sc-transit { font-size: 11.5px; color: var(--blue); font-weight: 700; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-transit.walk { color: var(--teal); }
+.sc-picks {
+  font-size: 12px; color: var(--ink2); background: #FAF7F2; border-radius: 8px;
+  padding: 5px 8px; margin-bottom: 8px; border-left: 3px solid var(--rose);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-actions { display: flex; gap: 6px; }
+.btn-sm {
+  flex: 1; height: 32px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 11.8px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+}
+.btn-sm.pri { background: var(--rose); color: #fff; border-color: var(--rose); }
+.btn-sm.done { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn-sm.nav { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+
+.scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 26px; }
+.hero {
+  background: linear-gradient(135deg, #1E293B 0%, #334155 100%); color: #F8FAFC;
+  border-radius: 16px; padding: 14px 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.hero h2 { margin: 0 0 5px; font-size: 16px; }
+.hero p { margin: 0 0 8px; font-size: 12.5px; color: #E2E8F0; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.htag { font-size: 11px; font-weight: 600; padding: 2.5px 8px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #FEF3C7; }
+
+.phase-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+  margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.phase-head { padding: 10px 13px; background: #FAF7F2; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 800; }
+.tl-row { padding: 11px 13px; border-bottom: 1px solid #F1ECE3; display: flex; gap: 10px; align-items: flex-start; }
+.tl-row:last-child { border-bottom: none; }
+.chk {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #D6CEBE; background: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  cursor: pointer; font-size: 12px; color: transparent;
+}
+.chk.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+.tl-body { flex: 1; min-width: 0; }
+.tl-row.done .tl-name { text-decoration: line-through; color: var(--ink3); }
+.tl-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.tl-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+.tl-time { font-size: 11px; font-weight: 700; color: var(--rose); background: var(--rose-soft); padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+.tl-mode { font-size: 11.5px; font-weight: 700; margin-bottom: 3px; color: var(--blue); }
+.tl-mode.walk { color: var(--teal); }
+.tl-desc { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.tl-picks { margin: 0 0 8px; padding-left: 15px; font-size: 11.5px; color: var(--ink2); }
+.tl-picks li { margin-bottom: 2px; }
+.tl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini-btn {
+  height: 27px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+}
+.mini-btn.rose { border-color: var(--rose); background: var(--rose-soft); color: var(--rose); }
+.mini-btn.blue { border-color: #BFDBFE; background: #EFF6FF; color: #1D4ED8; }
+.tip-box { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 13px; padding: 11px 13px; margin-bottom: 10px; }
+.tip-box h4 { margin: 0 0 4px; font-size: 13px; color: #92400E; }
+.tip-box p { margin: 0; font-size: 12px; color: #78350F; line-height: 1.55; }
+
+.tabbar {
+  flex: 0 0 auto; z-index: 450; background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 6px calc(6px + var(--safe-b));
+}
+.tab-btn {
+  border: none; background: transparent; color: var(--ink3);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; cursor: pointer; font-size: 11px; font-weight: 700;
+}
+.tab-btn .ico { font-size: 18px; line-height: 1.1; }
+.tab-btn.active { color: var(--rose); }
+
+.backdrop { position: fixed; inset: 0; background: rgba(28,25,23,0.38); z-index: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 960px;
+  transform: translate(-50%, 104%); z-index: 610; background: var(--surface);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -10px 35px rgba(0,0,0,0.2);
+  max-height: 82dvh; max-height: 82vh; display: flex; flex-direction: column;
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); padding-bottom: var(--safe-b);
+}
+.sheet.open { transform: translate(-50%, 0); }
+.handle { width: 38px; height: 4px; border-radius: 99px; background: #D6CEBE; margin: 8px auto 4px; }
+.sheet-head { padding: 6px 15px 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sheet-close { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--soft); color: var(--ink2); font-size: 17px; cursor: pointer; flex-shrink: 0; }
+.sheet-body { padding: 12px 15px 18px; overflow-y: auto; }
+.pick-box { background: #FAF7F2; border: 1px solid var(--border); border-left: 3.5px solid var(--rose); border-radius: 10px; padding: 9px 11px; margin: 10px 0; }
+.pick-box h4 { margin: 0 0 5px; font-size: 12.5px; color: var(--rose); }
+.pick-box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink); }
+.pick-box li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="trip-switch">
+      <div class="trip-pills">
+        <a class="trip-pill" href="./index.html">🛍️ 12/21 Nolita</a>
+        <a class="trip-pill active" href="./dc.html">🇺🇸 12/22 华盛顿</a>
+        <a class="trip-pill" href="./met.html">🏛️ 大都会</a>
+      </div>
+      <div class="clock" id="dcClock">华盛顿 --:--</div>
+    </div>
+    <div class="header-sub">
+      <span><strong>周二精编版</strong> · 步行国家广场 + 夜晚打车看圣诞树/林肯</span>
+      <span id="doneBadge" style="color:var(--rose);font-weight:700;">已逛 0/12</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section id="view-map" class="view active">
+      <div class="map-bar" id="mapFilterBar">
+        <button class="chip active" data-seg="all">全天全景</button>
+        <button class="chip" data-seg="day">☀️ 白天步行段(①–⑥)</button>
+        <button class="chip" data-seg="night">🌙 傍晚/夜景段(⑦–⑪)</button>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-legend">
+          <span><i class="leg-line" style="background:#B50938"></i>步行</span>
+          <span><i class="leg-dash"></i>打车</span>
+        </div>
+        <div class="gps-toast" id="gpsToast"></div>
+        <div class="map-fabs">
+          <button class="fab" id="gpsBtn">📍 我在哪</button>
+          <button class="fab" id="fitBtn">⌖ 全览</button>
+          <button class="fab" id="tileToggle" title="切换免费地图源">🗺️ 切OSM</button>
+        </div>
+        <div class="rail-wrap"><div class="rail" id="stopRail"></div></div>
+      </div>
+    </section>
+
+    <section id="view-plan" class="view"><div class="scroll" id="planContainer"></div></section>
+    <section id="view-list" class="view"><div class="scroll" id="listContainer"></div></section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="map"><span class="ico">🗺️</span><span>实景导航</span></button>
+    <button class="tab-btn" data-tab="plan"><span class="ico">🕒</span><span>22号时刻表</span></button>
+    <button class="tab-btn" data-tab="list"><span class="ico">🏛️</span><span>景点与晚餐</span></button>
+  </nav>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <div class="sheet-head">
+    <div style="min-width:0;flex:1;" id="sheetHead"></div>
+    <button class="sheet-close" id="sheetClose">×</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<script>
+const D = {"stops":[{"id":"hilton_start","order":0,"cat":"hotel","phase":"出发 · 酒店直达国会山（09:30–09:50）","time":"09:30 出发","mode":"ride","name":"Hilton 酒店出发（The Wharf）","short":"Hilton酒店","en":"Hilton Washington DC National Mall The Wharf","addr":"480 L'Enfant Plaza SW, Washington, DC 20024","lat":38.88424,"lon":-77.02467,"hours":"住宿大本营 · 紧邻亚洲馆与码头","openH":0,"closeH":24,"badge":"🏨 住宿基地","transit":"🚕 建议 09:30 打 Uber（约 7 分钟）直达国会图书馆；也可楼下 L'Enfant Plaza 坐蓝/橙/银线 2 站到 Capitol South","desc":"地理位置极佳！就在史密森尼亚洲艺术博物馆正南仅 630 米（步行 8 分钟），傍晚逛完博物馆可以先轻松回房间放包、穿最厚羽绒服再轻装看夜景。","picks":["提前 15 分钟（09:45）抵达国会图书馆过安检","随身带护照/预约二维码与充电宝","晚上 16:50 即日落，羽绒服可留酒店，17:00 回来换！"]},{"id":"loc","order":1,"cat":"museum","phase":"上午 · 国会山建筑与圣诞温室（10:00–12:00）","time":"10:00 – 11:25","mode":"ride","name":"国会图书馆（杰斐逊大楼）","short":"国会图书馆","en":"Library of Congress (Thomas Jefferson Building)","addr":"10 First St SE, Washington, DC 20540","lat":38.88868,"lon":-77.00472,"hours":"周二 10:00–17:00（已约 10:00 场）","openH":10.0,"closeH":17.0,"badge":"📚 已约 10:00","transit":"🚕 从酒店打车约 7 分钟直达（2.5km）","desc":"全美最金碧辉煌的公共室内建筑！2026 年正值美国建国 250 周年，Rubenstein 珍宝厅特展展出杰斐逊手写《独立宣言》草稿与林肯《葛底斯堡演说》真迹，含金量拉满！","picks":["Great Hall 宏伟主厅壁画与大理石拱廊","1层 LJ-100：《古登堡圣经》原版真本","2层：俯瞰八角形主阅览室（Main Reading Room）经典机位","Rubenstein 珍宝厅：2026《独立宣言的承诺》250周年大展"]},{"id":"capitol","order":2,"cat":"landmark","phase":"上午 · 国会山建筑与圣诞温室（10:00–12:00）","time":"11:25 – 11:35","mode":"walk","name":"美国国会大厦外观（顺路打卡）","short":"国会大厦","en":"United States Capitol","addr":"First St SE, Washington, DC 20004","lat":38.88994,"lon":-77.00905,"hours":"全天外观拍照","openH":0,"closeH":24,"badge":"📸 零绕路顺拍","transit":"🚶 出国会图书馆过马路步行 5 分钟即达","desc":"就在国会图书馆正对面！沿东广场转到西草坪方向顺手拍下经典的白色穹顶全景，完全不走回头路。","picks":["国会大厦东立面近景 & 西侧倒影池（Capitol Reflecting Pool）全景机位"]},{"id":"botanic","order":3,"cat":"bonus","phase":"上午 · 国会山建筑与圣诞温室（10:00–12:00）","time":"11:38 – 12:00","mode":"walk","name":"美国植物园 · 圣诞微缩特展","short":"植物园圣诞展","en":"U.S. Botanic Garden Conservatory","addr":"100 Maryland Ave SW, Washington, DC 20001","lat":38.88795,"lon":-77.01288,"hours":"12/22 周二限定延长 10:00–20:00（免费免预约）","openH":10.0,"closeH":20.0,"badge":"🌿 圣诞限定彩蛋","transit":"🚶 从国会大厦向西南步行 9 分钟 (639m)","desc":"第一档超治愈零绕路彩蛋！温暖如春的玻璃温室里正在举办年度《Season's Greenings》特展——全部用树皮、松果、叶片与干花纯手工拼成的微缩版国会大厦、白宫与林肯纪念堂，院外还有圣诞模型小火车！","picks":["植物手工微缩 DC 经典地标建筑模型（精致度惊人！）","温暖热带雨林温室与圣诞一品红花海","户外庭院圣诞小火车（注：22号今晚还加开至 20:00 夜场）"]},{"id":"nga_west","order":4,"cat":"museum","phase":"午间 & 下午 · 两大世界级免费艺术馆（12:05–16:45）","time":"12:08 – 14:35","mode":"walk","name":"华盛顿国立美术馆（NGA 西馆+东馆）","short":"国立美术馆NGA","en":"National Gallery of Art (West Building)","addr":"Constitution Ave & 6th St NW, Washington, DC 20565","lat":38.8913,"lon":-77.01996,"hours":"周二 10:00–17:00（免费免预约）","openH":10.0,"closeH":17.0,"badge":"🖼️ 全美洲唯一达·芬奇","transit":"🚶 从植物园沿国家广场步行 13 分钟 (964m)","desc":"结合你偏爱的欧洲古典与印象派，这座馆绝不能错过！建议先在地下连廊 Cascade Café 午餐并打卡网红 LED 光之隧道与贝聿铭东馆中庭（35分），再集中 2 小时精逛西馆主层镇馆神作！","picks":["西馆 M6 展厅：达·芬奇《吉内薇拉·德·本奇》（全美洲唯一达·芬奇真迹！别忘看画背面）","西馆 M20 拉斐尔《阿尔巴圣母》 & M50 维米尔《持天平的女子》《戴红帽的女孩》","西馆印象派大厅：莫奈《撑阳伞的女人》 & M83 梵高《1889年自画像》","地下连廊：瀑布旁 Cascade Café 午餐 + 光之隧道《Multiverse》直通贝聿铭东馆"]},{"id":"asian_art","order":5,"cat":"museum","phase":"午间 & 下午 · 两大世界级免费艺术馆（12:05–16:45）","time":"14:48 – 16:45","mode":"walk","name":"史密森尼亚洲艺术博物馆（Freer+Sackler）","short":"亚洲艺术馆","en":"Smithsonian National Museum of Asian Art","addr":"1050 Independence Ave SW, Washington, DC 20560","lat":38.88809,"lon":-77.02736,"hours":"周二 10:00–17:30（免费免预约）","openH":10.0,"closeH":17.5,"badge":"🏺 孔雀厅 & 中国国宝","transit":"🚶 横穿国家广场大草坪步行 14 分钟 (1010m，途经赫希洪雕塑园)","desc":"亚洲艺术爱好者在华盛顿的终极圣地！西馆（Freer）收藏北美最顶级的商周青铜重器、良渚玉器、北齐响堂山佛造像、宋元书画，以及举世闻名的蓝金「孔雀厅」；地下连廊直通东馆（Sackler）看特展与波斯/喜马拉雅珍藏！","picks":["Freer 西馆 12 展厅：惠斯勒「孔雀厅」(The Peacock Room × 清康熙青花瓷)","安阳商周青铜礼器、良渚新石器古玉、北齐响堂山石窟佛造像","日本江户金地屏风与静谧意式柱廊内庭院","地下通道直连 Sackler 东馆（营业至 17:30，如逛得上头可多呆到 17:15！）"]},{"id":"hilton_rest","order":6,"cat":"hotel","phase":"傍晚回血 · 酒店歇脚加厚保暖衣物（16:55–17:30）","time":"16:55 – 17:30","mode":"walk","name":"回 Hilton 酒店短暂休整 & 换保暖装备","short":"回酒店加衣","en":"Hilton Washington DC National Mall","addr":"480 L'Enfant Plaza SW, Washington, DC 20024","lat":38.88424,"lon":-77.02467,"hours":"步行仅 8 分钟即达","openH":0,"closeH":24,"badge":"🧥 中场充电站","transit":"🚶 从亚洲馆南门沿 10th St 向南步行 8 分钟 (634m)","desc":"16:50 华盛顿已日落天黑！回酒店放下画册购物袋、上洗手间、给手机快充 20 分钟并穿上最厚羽绒服/围巾手套，轻装开启超绝夜晚行程！","picks":["放包 + 换厚外套围巾手套 + 手机快充","若想省时间也可跳过酒店直接从亚洲馆打车去国家肖像画廊（或白宫旁 Renwick 工艺馆）"]},{"id":"portrait","order":7,"cat":"bonus","phase":"晚间错峰大馆 + 华盛顿圣诞夜景双绝（17:35–20:30）","time":"17:40 – 18:45","mode":"ride","name":"国家肖像画廊 & 美国艺术博物馆","short":"国家肖像画廊","en":"National Portrait Gallery & SAAM","addr":"8th and G Streets NW, Washington, DC 20001","lat":38.89786,"lon":-77.02302,"hours":"周二 11:30–19:00（全城最晚免费大馆！）","openH":11.5,"closeH":19.0,"badge":"✨ 开至19:00神级错峰","transit":"🚕 从酒店打 Uber 约 5 分钟（或楼下 L'Enfant Plaza 绿/黄线 2 站直达 Gallery Place）","desc":"第一档最超值的错峰神招！其他大馆 5 点关门后，这里依然温暖开放至 <strong>19:00</strong>！必看历任美国总统肖像厅（华盛顿、林肯、奥巴马夫妇）、美国绘画名家，以及诺曼·福斯特设计的夜色波浪玻璃穹顶中庭！","picks":["America's Presidents 总统肖像厅（含奥巴马/米歇尔传奇现代肖像）","Kogod Courtyard 诺曼·福斯特波浪玻璃穹顶夜景（中庭咖啡厅喝杯热饮超绝！）","美国艺术馆萨金特、爱德华·霍普与白南准电视墙装置"]},{"id":"whitehouse_n","order":8,"cat":"night","phase":"晚间错峰大馆 + 华盛顿圣诞夜景双绝（17:35–20:30）","time":"18:52 – 19:05","mode":"ride","name":"白宫北草坪外观（拉斐特广场）","short":"白宫北面","en":"The White House (Lafayette Square North View)","addr":"1600 Pennsylvania Ave NW, Washington, DC 20500","lat":38.89943,"lon":-77.03653,"hours":"全天外观亮灯","openH":0,"closeH":24,"badge":"🏛️ 白宫经典正面","transit":"🚕 从肖像画廊打 Uber 约 5 分钟（2.1km）直达拉斐特广场","desc":"夜晚暖光打在白色新古典柱廊上的白宫比白天更庄严上镜，拉斐特广场视角是拍摄白宫经典北立面的最佳机位！","picks":["拉斐特广场正中拍白宫经典北立面夜景","步行绕往南草坪国家圣诞树（约 10 分钟，也可顺路路过 Old Ebbitt Grill 圣诞橱窗）"]},{"id":"xmas_tree","order":9,"cat":"night","phase":"晚间错峰大馆 + 华盛顿圣诞夜景双绝（17:35–20:30）","time":"19:15 – 19:40","mode":"walk","name":"白宫南草坪 · 2026国家圣诞树灯光秀","short":"国家圣诞树","en":"National Christmas Tree (The Ellipse)","addr":"The Ellipse, President's Park, Washington, DC 20500","lat":38.89389,"lon":-77.03655,"hours":"周二 10:00–22:00（日落后每30分钟音乐灯光秀）","openH":10.0,"closeH":22.0,"badge":"🎄 12月限定必看","transit":"🚶 从白宫北侧沿 15th St / E St 绕行至南草坪步行约 10–12 分钟","desc":"华盛顿 12 月最具节日魔法的免费景点！巨型国家圣诞树背靠亮灯的白宫南草坪，周围环绕全美 50 州手工装饰的特色小圣诞树，<strong>19:30 整点/半点正好赶上一场圣诞音乐灯光秀！</strong>","picks":["19:30 国家圣诞树音乐灯光秀（免费免预约）","以亮灯白宫为背景的南草坪经典构图","逛一圈 50 州特色手工装饰小圣诞树"]},{"id":"lincoln","order":10,"cat":"night","phase":"晚间错峰大馆 + 华盛顿圣诞夜景双绝（17:35–20:30）","time":"19:48 – 20:25","mode":"ride","name":"林肯纪念堂夜景 & 倒影池","short":"林肯纪念堂","en":"Lincoln Memorial","addr":"2 Lincoln Memorial Cir NW, Washington, DC 20002","lat":38.88927,"lon":-77.05018,"hours":"全天 24 小时开放（夜间亮灯极美）","openH":0,"closeH":24,"badge":"✨ 全天压轴高潮","transit":"🚕 从国家圣诞树南缘打 Uber 约 7 分钟（3.5km）直达台阶脚下，告别寒风暴走！","desc":"华盛顿夜景公认第一名！入夜人流退去后，洁白大理石廊柱在聚光灯下宛如希腊神殿；仰望深邃凝视的林肯坐像，转身站上马丁·路德·金演讲石碑处俯瞰倒影池与亮灯的华盛顿纪念碑，震撼无比。","picks":["大理石坐像仰拍 & 左右两侧《葛底斯堡演说》石刻（与上午国会图书馆真迹呼应！）","站在 “I Have a Dream” 刻石处俯瞰倒影池与华盛顿纪念碑灯影"]},{"id":"wharf","order":11,"cat":"dining","phase":"暖心晚餐 · 回酒店旁码头区（20:30+）","time":"20:35 晚餐","mode":"ride","name":"The Wharf 河滨码头晚餐（酒店旁）","short":"Wharf码头晚餐","en":"The Wharf DC Waterfront","addr":"760 Maine Ave SW, Washington, DC 20024","lat":38.87895,"lon":-77.02458,"hours":"餐厅多营业至 22:00–23:00","openH":11.0,"closeH":23.0,"badge":"🍽️ 吃完走8分回酒店","transit":"🚕 从林肯纪念堂打 Uber 约 8 分钟直达码头（吃完步行 8 分钟即回 Hilton 酒店！）","desc":"就在你住的 Hilton 酒店南侧河滨！冬日码头挂满温暖灯串，汇聚华盛顿高分创意餐厅与河景酒吧，吃顿热乎大餐后几分钟就能走回房间休息。","picks":["Moon Rabbit（詹姆斯·比尔德提名创意越南融合菜，强烈建议预约）","Hank's Oyster Bar（新鲜东海岸生蚝、龙虾卷与热海鲜浓汤）","Mi Vida（高颜值河景现代墨西哥菜）/ 也可在白宫旁提前吃百年老店 Old Ebbitt Grill"]}],"bonus":[{"id":"nga_east","cat":"museum","tag":"④ 地下连廊直达","name":"国立美术馆 · 贝聿铭东馆","short":"NGA东馆(贝聿铭)","en":"National Gallery of Art East Building","addr":"4th St & Constitution Ave NW, Washington, DC 20565","lat":38.89131,"lon":-77.01501,"hours":"周二 10:00–17:00（免费）","openH":10.0,"closeH":17.0,"desc":"建筑大师贝聿铭封神之作！从西馆走地下网红 LED 光之隧道《Multiverse》直达，三角形几何天光中庭悬着考尔德巨型动态雕塑，藏有罗斯科、沃霍尔与毕加索。","picks":["地下光之隧道《Multiverse》打卡","中庭仰望三角形玻璃屋顶与考尔德雕塑"]},{"id":"hirshhorn","cat":"bonus","tag":"④→⑤ 途经3分钟","name":"赫希洪博物馆 & 新开雕塑园","short":"赫希洪雕塑园","en":"Hirshhorn Museum and Sculpture Garden","addr":"Independence Ave & 7th St SW, Washington, DC 20560","lat":38.88817,"lon":-77.02297,"hours":"周二 10:00–17:30（免费）","openH":10.0,"closeH":17.5,"desc":"就在 NGA 走去亚洲馆的必经路旁！刚翻新重开的户外雕塑园汇集近 60 件现代雕塑（含草间弥生经典南瓜等），路过花 5–10 分钟拍照零负担。","picks":["户外雕塑园打卡草间弥生等现当代雕塑","标志性圆形建筑外景"]},{"id":"renwick","cat":"bonus","tag":"机动备选 · 白宫旁","name":"伦威克工艺艺术馆（Renwick Gallery）","short":"Renwick工艺馆","en":"Renwick Gallery of the Smithsonian American Art Museum","addr":"1661 Pennsylvania Ave NW, Washington, DC 20006","lat":38.89903,"lon":-77.03906,"hours":"周二 10:00–17:30（免费）","openH":10.0,"closeH":17.5,"desc":"就在白宫正斜对面走 2 分钟！法式小宫殿里正在展《Handwork》美国当代手工艺大展（精致玻璃/陶瓷/编织艺术）。如果下午 16:30 逛完亚洲馆不想回酒店，也可打车 7 分钟先抢看 40 分钟 Renwick 再直接步行看白宫圣诞树！","picks":["《Handwork》美国当代精致工艺大展","华丽二楼大沙龙厅（Grand Salon）"]},{"id":"oldebbitt","cat":"dining","tag":"晚餐备选 · 白宫旁","name":"Old Ebbitt Grill 百年圣诞老字号","short":"Old Ebbitt老店","en":"Old Ebbitt Grill","addr":"675 15th St NW, Washington, DC 20005","lat":38.89796,"lon":-77.03335,"hours":"周二 08:00–23:00（建议预约）","openH":8.0,"closeH":23.0,"desc":"1856 年创立的华盛顿最传奇老牌酒馆，距白宫步行仅 2 分钟！12 月整间餐厅装满巨型胡桃夹子士兵与圣诞松枝花环，气氛极浓，生蚝拼盘与牛排非常稳。","picks":["Orca Platter 生蚝海鲜塔 & 经典蟹饼/牛排","12月限定圣诞胡桃夹子复古氛围（建议 OpenTable 预约）"]},{"id":"monument","cat":"landmark","tag":"远眺地标","name":"华盛顿纪念碑（国家广场中心）","short":"华盛顿纪念碑","en":"Washington Monument","addr":"2 15th St NW, Washington, DC 20024","lat":38.88948,"lon":-77.03528,"hours":"全天外观亮灯","openH":0,"closeH":24,"desc":"从亚洲馆、白宫南草坪国家圣诞树和林肯纪念堂倒影池都能以不同绝美角度拍到它！","picks":["林肯纪念堂台阶俯拍倒影池中的纪念碑夜影最震撼"]}],"walkMallPoly":[[38.88848,-77.00412],[38.88848,-77.00412],[38.88837,-77.00412],[38.88837,-77.00401],[38.88849,-77.00401],[38.88849,-77.0038],[38.88886,-77.0038],[38.88891,-77.0038],[38.88902,-77.0038],[38.88902,-77.00401],[38.88902,-77.00411],[38.88907,-77.0041],[38.88912,-77.00407],[38.88919,-77.00404],[38.88926,-77.00401],[38.8893,-77.00401],[38.88937,-77.00404],[38.8894,-77.00408],[38.88942,-77.00412],[38.88944,-77.00422],[38.88945,-77.00439],[38.88946,-77.00446],[38.88948,-77.00454],[38.8895,-77.00459],[38.88952,-77.00463],[38.88955,-77.00466],[38.88958,-77.00468],[38.88965,-77.00472],[38.8897,-77.00472],[38.88972,-77.00472],[38.88972,-77.00561],[38.88972,-77.00581],[38.88972,-77.00584],[38.88971,-77.00593],[38.88972,-77.00601],[38.88972,-77.00603],[38.88981,-77.00603],[38.88981,-77.00605],[38.88981,-77.00611],[38.88981,-77.00617],[38.88981,-77.00757],[38.88981,-77.00817],[38.88981,-77.00827],[38.88981,-77.00839],[38.88981,-77.00843],[38.88981,-77.00847],[38.88981,-77.0085],[38.88981,-77.00851],[38.88981,-77.00852],[38.88981,-77.00857],[38.88981,-77.00857],[38.88981,-77.00858],[38.88981,-77.00864],[38.88981,-77.00866],[38.88981,-77.0087],[38.8899,-77.0087],[38.88994,-77.0087],[38.8899,-77.0087],[38.88981,-77.0087],[38.88981,-77.00866],[38.88981,-77.00864],[38.88981,-77.00858],[38.88981,-77.00857],[38.88981,-77.00857],[38.88981,-77.00852],[38.88981,-77.00851],[38.88981,-77.0085],[38.88981,-77.00847],[38.88981,-77.00843],[38.88981,-77.00839],[38.88981,-77.00827],[38.88966,-77.00827],[38.88964,-77.00827],[38.88949,-77.00827],[38.88928,-77.00827],[38.88923,-77.00827],[38.88917,-77.00827],[38.88916,-77.00827],[38.88901,-77.00828],[38.88886,-77.00827],[38.88885,-77.00827],[38.88862,-77.00829],[38.88862,-77.00838],[38.88862,-77.00843],[38.8886,-77.00841],[38.88852,-77.00841],[38.88839,-77.0085],[38.88831,-77.00861],[38.88816,-77.0089],[38.88807,-77.00915],[38.88803,-77.00937],[38.88799,-77.00966],[38.888,-77.01001],[38.88804,-77.01027],[38.88809,-77.01038],[38.88809,-77.01049],[38.88809,-77.0106],[38.88809,-77.01068],[38.88808,-77.01076],[38.88805,-77.01082],[38.88803,-77.01091],[38.88795,-77.01095],[38.88791,-77.01099],[38.88789,-77.011],[38.88782,-77.01105],[38.8878,-77.01127],[38.88773,-77.01139],[38.88771,-77.01143],[38.88767,-77.01152],[38.88767,-77.01176],[38.88767,-77.01192],[38.8877,-77.012],[38.88771,-77.01203],[38.88771,-77.01205],[38.88771,-77.01215],[38.88771,-77.01226],[38.88771,-77.0123],[38.88768,-77.01235],[38.88768,-77.01249],[38.88768,-77.01287],[38.88768,-77.01288],[38.88768,-77.01305],[38.88768,-77.01333],[38.88767,-77.01345],[38.88767,-77.01356],[38.88767,-77.01428],[38.88767,-77.01498],[38.88767,-77.01501],[38.88768,-77.01505],[38.88768,-77.0152],[38.88769,-77.01534],[38.88769,-77.01536],[38.88771,-77.01536],[38.88803,-77.01535],[38.88804,-77.01535],[38.88815,-77.01535],[38.88824,-77.01535],[38.88826,-77.01535],[38.88827,-77.01539],[38.88816,-77.0158],[38.88817,-77.01582],[38.88824,-77.01586],[38.88829,-77.01587],[38.88834,-77.01587],[38.88839,-77.0159],[38.88843,-77.01595],[38.88847,-77.016],[38.88848,-77.01604],[38.88854,-77.01606],[38.88857,-77.0161],[38.88861,-77.01617],[38.88862,-77.01624],[38.88862,-77.01631],[38.8886,-77.01642],[38.88857,-77.01656],[38.88856,-77.01664],[38.88856,-77.01676],[38.88856,-77.01689],[38.88858,-77.017],[38.88859,-77.01708],[38.8886,-77.01712],[38.88861,-77.01716],[38.88861,-77.01721],[38.88865,-77.01724],[38.88866,-77.01725],[38.88869,-77.01726],[38.88872,-77.01727],[38.88873,-77.01739],[38.88876,-77.01742],[38.88881,-77.01742],[38.88885,-77.01742],[38.8889,-77.01742],[38.88934,-77.01742],[38.8894,-77.01742],[38.88946,-77.01741],[38.89001,-77.01741],[38.8905,-77.01741],[38.89055,-77.01743],[38.89061,-77.01743],[38.89066,-77.01743],[38.8907,-77.01743],[38.89068,-77.01746],[38.89068,-77.01748],[38.89068,-77.01756],[38.89068,-77.01765],[38.89068,-77.01766],[38.8907,-77.01767],[38.89069,-77.01827],[38.89068,-77.01919],[38.89077,-77.0192],[38.89079,-77.0192],[38.89081,-77.0192],[38.8908,-77.01941],[38.8908,-77.01961],[38.89082,-77.01963],[38.89086,-77.01968],[38.89085,-77.01989],[38.89096,-77.0199],[38.89096,-77.0199],[38.89085,-77.01989],[38.89085,-77.0201],[38.89081,-77.02015],[38.89079,-77.02017],[38.89079,-77.02037],[38.89078,-77.02058],[38.89077,-77.02058],[38.89075,-77.02058],[38.89066,-77.02058],[38.89065,-77.0217],[38.89064,-77.02175],[38.89064,-77.02178],[38.89064,-77.02191],[38.89065,-77.02205],[38.89064,-77.02207],[38.8906,-77.02207],[38.89054,-77.02207],[38.89049,-77.02207],[38.89045,-77.02207],[38.89045,-77.02216],[38.88995,-77.02216],[38.88933,-77.02215],[38.8889,-77.02215],[38.88886,-77.0221],[38.88879,-77.02211],[38.88875,-77.02211],[38.8887,-77.02211],[38.88867,-77.02211],[38.88868,-77.02215],[38.88868,-77.02265],[38.88867,-77.02287],[38.88867,-77.02302],[38.88867,-77.02321],[38.88866,-77.02359],[38.88866,-77.0237],[38.88866,-77.02389],[38.88866,-77.02396],[38.88866,-77.02404],[38.88868,-77.02421],[38.88869,-77.02427],[38.88871,-77.02436],[38.88873,-77.02448],[38.8887,-77.02448],[38.88869,-77.02461],[38.88869,-77.02461],[38.88869,-77.02489],[38.88869,-77.02506],[38.88869,-77.02507],[38.88869,-77.0251],[38.88868,-77.0251],[38.88864,-77.02513],[38.88857,-77.0252],[38.88851,-77.02533],[38.88847,-77.02544],[38.88844,-77.02556],[38.88844,-77.02567],[38.88844,-77.0258],[38.88844,-77.02584],[38.88818,-77.02584],[38.88792,-77.02584],[38.88792,-77.02598],[38.88786,-77.02598],[38.88772,-77.02598],[38.88772,-77.02678],[38.88772,-77.02687],[38.88772,-77.02734],[38.88781,-77.02734],[38.88783,-77.02734],[38.88783,-77.02734],[38.88781,-77.02734],[38.88772,-77.02734],[38.88772,-77.02687],[38.88772,-77.02678],[38.88772,-77.02598],[38.88772,-77.02594],[38.88768,-77.02594],[38.88757,-77.02595],[38.88747,-77.02595],[38.88741,-77.02596],[38.88741,-77.02592],[38.88741,-77.02586],[38.88741,-77.02582],[38.88741,-77.02575],[38.88537,-77.02577],[38.88454,-77.02578],[38.88432,-77.02578],[38.88431,-77.02577],[38.8843,-77.02574],[38.8843,-77.02569],[38.88426,-77.02569],[38.88421,-77.02568],[38.88421,-77.02559],[38.88422,-77.02467]],"walkWhPoly":[[38.9,-77.03652],[38.9,-77.03642],[38.90003,-77.03642],[38.90012,-77.03642],[38.90012,-77.03547],[38.90012,-77.03526],[38.90012,-77.03522],[38.90012,-77.0352],[38.90013,-77.03514],[38.90013,-77.03508],[38.90012,-77.03503],[38.90012,-77.03489],[38.90012,-77.03442],[38.90012,-77.03379],[38.90011,-77.03377],[38.89987,-77.03377],[38.89911,-77.03376],[38.89893,-77.03377],[38.89892,-77.03379],[38.89888,-77.03379],[38.89876,-77.03379],[38.89865,-77.0338],[38.89861,-77.0338],[38.89856,-77.0338],[38.89822,-77.03379],[38.89757,-77.03379],[38.89747,-77.0338],[38.89723,-77.0338],[38.89709,-77.0338],[38.89697,-77.0338],[38.89654,-77.0338],[38.89651,-77.0338],[38.8965,-77.03382],[38.89647,-77.03381],[38.89641,-77.03381],[38.89635,-77.03381],[38.89631,-77.03381],[38.89628,-77.0338],[38.89626,-77.0338],[38.89571,-77.03379],[38.89565,-77.03378],[38.89561,-77.0338],[38.89558,-77.03382],[38.89554,-77.03382],[38.89544,-77.03382],[38.89539,-77.03382],[38.89535,-77.03385],[38.89529,-77.0339],[38.89521,-77.03397],[38.89521,-77.03398],[38.89517,-77.03403],[38.8951,-77.03413],[38.89504,-77.03421],[38.895,-77.03425],[38.89493,-77.03432],[38.89486,-77.03436],[38.89478,-77.0344],[38.89467,-77.03446],[38.89464,-77.03447],[38.89441,-77.03455],[38.8944,-77.03464],[38.89438,-77.03474],[38.89437,-77.03481],[38.89434,-77.03491],[38.89429,-77.03488],[38.89421,-77.03485],[38.89414,-77.03482],[38.89406,-77.03481],[38.89401,-77.0348],[38.89394,-77.0348],[38.89388,-77.0348],[38.8938,-77.03481],[38.89375,-77.03482],[38.89367,-77.03484],[38.89362,-77.03486],[38.89357,-77.03488],[38.8935,-77.03492],[38.89345,-77.03495],[38.89334,-77.03504],[38.89324,-77.03514],[38.89317,-77.03524],[38.89312,-77.0353],[38.89306,-77.0354],[38.89301,-77.03549],[38.89296,-77.03561],[38.89291,-77.03573],[38.89287,-77.03585],[38.89284,-77.03597],[38.89282,-77.03606],[38.89281,-77.03615],[38.8928,-77.03623],[38.89279,-77.03632],[38.89278,-77.0364],[38.89278,-77.03653]],"ridePolys":[[[38.88422,-77.02467],[38.88421,-77.02559],[38.88421,-77.02568],[38.88421,-77.02588],[38.88432,-77.02588],[38.88454,-77.02588],[38.88536,-77.02588],[38.88678,-77.02587],[38.88685,-77.02587],[38.88719,-77.02587],[38.88721,-77.02587],[38.88741,-77.02586],[38.88757,-77.02586],[38.88757,-77.02424],[38.88757,-77.02415],[38.88757,-77.024],[38.88757,-77.02387],[38.88757,-77.02338],[38.88757,-77.02256],[38.88757,-77.02222],[38.88757,-77.0221],[38.88757,-77.02192],[38.88757,-77.02172],[38.88757,-77.02002],[38.88757,-77.01998],[38.88757,-77.01991],[38.88757,-77.01979],[38.88757,-77.01884],[38.88757,-77.01856],[38.88757,-77.01771],[38.88757,-77.01764],[38.88757,-77.01756],[38.88757,-77.01747],[38.88757,-77.01741],[38.88757,-77.01669],[38.88757,-77.0164],[38.88757,-77.01549],[38.88757,-77.01534],[38.88757,-77.0152],[38.88756,-77.01503],[38.88756,-77.01472],[38.88756,-77.01462],[38.88756,-77.01428],[38.88756,-77.01406],[38.88756,-77.01392],[38.88756,-77.01371],[38.88757,-77.01364],[38.88757,-77.01353],[38.88757,-77.01333],[38.88757,-77.01305],[38.88757,-77.01249],[38.88757,-77.01228],[38.88759,-77.01215],[38.8876,-77.01205],[38.88759,-77.01169],[38.8876,-77.0108],[38.8876,-77.01052],[38.88759,-77.01028],[38.88759,-77.01019],[38.88759,-77.00993],[38.88759,-77.00922],[38.88759,-77.00907],[38.88759,-77.00891],[38.88759,-77.00864],[38.8876,-77.00835],[38.8876,-77.0083],[38.8876,-77.00822],[38.88761,-77.00812],[38.88761,-77.00802],[38.88761,-77.00799],[38.88761,-77.00628],[38.88761,-77.00592],[38.88761,-77.00578],[38.88761,-77.00471],[38.88761,-77.00403],[38.88759,-77.00383],[38.88757,-77.00364],[38.88755,-77.00352],[38.88764,-77.00352],[38.8878,-77.00352],[38.88787,-77.00353],[38.88836,-77.00352],[38.88849,-77.00352],[38.88849,-77.0036],[38.88849,-77.00364],[38.88849,-77.00369],[38.88849,-77.0038],[38.88849,-77.00401]],[[38.88422,-77.02467],[38.88421,-77.02559],[38.88421,-77.02568],[38.88421,-77.02588],[38.88432,-77.02588],[38.88454,-77.02588],[38.88536,-77.02588],[38.88678,-77.02587],[38.88685,-77.02587],[38.88719,-77.02587],[38.88721,-77.02587],[38.88741,-77.02586],[38.88757,-77.02586],[38.88757,-77.02424],[38.88757,-77.02415],[38.88757,-77.024],[38.88757,-77.02387],[38.88757,-77.02338],[38.88757,-77.02256],[38.88757,-77.02222],[38.88757,-77.0221],[38.88757,-77.02192],[38.88772,-77.02192],[38.88801,-77.02192],[38.88846,-77.02192],[38.88866,-77.02192],[38.88875,-77.02192],[38.88886,-77.02192],[38.88933,-77.02192],[38.88963,-77.02192],[38.88995,-77.02191],[38.8904,-77.02191],[38.89045,-77.02192],[38.89054,-77.02192],[38.89064,-77.02191],[38.89105,-77.02192],[38.89153,-77.02192],[38.89193,-77.02191],[38.89208,-77.02192],[38.89224,-77.02192],[38.89284,-77.02192],[38.89305,-77.02192],[38.89312,-77.02192],[38.89324,-77.02192],[38.89331,-77.02192],[38.8934,-77.02192],[38.89354,-77.02192],[38.89361,-77.02192],[38.89381,-77.02192],[38.8939,-77.02192],[38.894,-77.02192],[38.89422,-77.02192],[38.89443,-77.02192],[38.89472,-77.02192],[38.8948,-77.02192],[38.89488,-77.02192],[38.89523,-77.02192],[38.89567,-77.02192],[38.89603,-77.02192],[38.89614,-77.02192],[38.89623,-77.02192],[38.89714,-77.02192],[38.89726,-77.02192],[38.89744,-77.02192],[38.89777,-77.02192],[38.89822,-77.02192],[38.89846,-77.02192],[38.89846,-77.02208],[38.89846,-77.02249],[38.89847,-77.02286],[38.89847,-77.02295],[38.89847,-77.02301]],[[38.89847,-77.02301],[38.89847,-77.02304],[38.89847,-77.02343],[38.89847,-77.02371],[38.89846,-77.02376],[38.89845,-77.0238],[38.89844,-77.02386],[38.89842,-77.02389],[38.89839,-77.02398],[38.89835,-77.02407],[38.89833,-77.02413],[38.89833,-77.02417],[38.89833,-77.02423],[38.89832,-77.02544],[38.89832,-77.02586],[38.89832,-77.026],[38.89832,-77.02611],[38.89832,-77.02683],[38.89832,-77.02693],[38.89832,-77.02704],[38.89832,-77.02715],[38.89832,-77.02723],[38.89832,-77.02794],[38.89832,-77.02811],[38.89843,-77.02811],[38.89905,-77.02811],[38.89971,-77.02811],[38.89982,-77.02811],[38.89993,-77.02811],[38.90058,-77.0281],[38.90067,-77.0281],[38.9008,-77.0281],[38.90089,-77.0281],[38.90124,-77.0281],[38.90134,-77.0281],[38.90134,-77.02821],[38.90134,-77.02947],[38.90134,-77.02962],[38.90134,-77.02982],[38.90134,-77.0302],[38.90134,-77.03049],[38.90134,-77.03177],[38.90134,-77.03195],[38.90134,-77.03214],[38.90134,-77.0327],[38.90134,-77.03307],[38.90134,-77.03351],[38.90134,-77.03364],[38.90133,-77.03377],[38.90133,-77.03448],[38.90134,-77.03459],[38.90133,-77.0347],[38.90133,-77.03477],[38.90133,-77.03516],[38.90132,-77.03553],[38.90132,-77.03602],[38.90132,-77.03642],[38.90132,-77.03649],[38.90132,-77.0366],[38.90132,-77.03666],[38.90132,-77.03726],[38.90132,-77.03787],[38.90132,-77.03811],[38.90132,-77.03838],[38.90133,-77.03852],[38.90124,-77.03852],[38.90121,-77.03852],[38.90117,-77.03851],[38.90059,-77.03818],[38.90031,-77.03802],[38.90022,-77.03797],[38.90015,-77.03794],[38.90012,-77.03794],[38.89986,-77.03794],[38.89974,-77.03794],[38.89972,-77.03794],[38.89971,-77.03794],[38.89961,-77.03794],[38.89893,-77.03793],[38.89891,-77.03793],[38.89875,-77.03793],[38.89875,-77.03785],[38.89875,-77.0374],[38.89875,-77.03653]],[[38.89211,-77.03655],[38.89211,-77.0366],[38.89211,-77.03668],[38.89211,-77.03933],[38.89211,-77.03948],[38.89211,-77.03961],[38.89211,-77.04041],[38.89211,-77.0407],[38.89211,-77.04092],[38.89211,-77.04107],[38.89211,-77.04158],[38.89211,-77.04164],[38.89211,-77.04172],[38.89211,-77.04176],[38.89211,-77.0418],[38.89211,-77.04187],[38.89211,-77.04238],[38.89211,-77.04298],[38.89211,-77.04347],[38.89211,-77.04364],[38.89211,-77.04483],[38.89211,-77.04494],[38.89211,-77.04657],[38.89211,-77.04667],[38.89211,-77.04723],[38.89211,-77.04806],[38.89202,-77.04806],[38.89198,-77.04807],[38.89195,-77.04807],[38.89192,-77.04809],[38.89188,-77.04811],[38.8918,-77.04817],[38.89054,-77.04916],[38.89031,-77.04935],[38.89027,-77.04939],[38.89026,-77.04943],[38.89024,-77.04945],[38.89023,-77.04949],[38.89022,-77.04952],[38.89021,-77.04957],[38.89021,-77.04961],[38.89022,-77.04965],[38.89022,-77.04968],[38.89023,-77.04971],[38.89025,-77.04979],[38.89026,-77.04986],[38.89028,-77.04994],[38.89028,-77.04999],[38.89029,-77.05007],[38.8903,-77.05017],[38.89028,-77.0502],[38.89026,-77.05023],[38.89025,-77.05027],[38.89024,-77.05031],[38.89024,-77.05034],[38.89023,-77.05039],[38.89022,-77.05045],[38.89021,-77.05051],[38.89019,-77.05057],[38.89017,-77.05064],[38.89015,-77.0507],[38.89012,-77.05077],[38.8901,-77.05082],[38.89007,-77.05088],[38.89004,-77.05093],[38.89001,-77.05098],[38.88996,-77.05105],[38.88991,-77.0511],[38.88987,-77.05115],[38.8898,-77.0512],[38.88975,-77.05125],[38.88969,-77.05128],[38.88964,-77.05131],[38.88958,-77.05134],[38.88951,-77.05137],[38.88945,-77.05139],[38.8894,-77.05141],[38.88934,-77.05142],[38.88925,-77.05143],[38.88919,-77.05144],[38.88913,-77.05145],[38.88907,-77.05147],[38.88902,-77.05149],[38.88896,-77.05152],[38.88891,-77.05155],[38.88885,-77.0516],[38.88881,-77.05165],[38.88876,-77.0517],[38.88873,-77.05176],[38.88869,-77.05183],[38.88866,-77.0519],[38.88862,-77.05199],[38.88854,-77.05219],[38.88837,-77.05266],[38.88614,-77.05882],[38.88608,-77.05901],[38.88605,-77.0591],[38.88601,-77.05922],[38.886,-77.05925],[38.886,-77.05929],[38.88599,-77.05933],[38.88599,-77.05936],[38.886,-77.05939],[38.886,-77.05942],[38.88601,-77.05949],[38.88604,-77.05952],[38.88607,-77.05956],[38.8861,-77.0596],[38.88612,-77.05965],[38.88615,-77.0597],[38.88616,-77.05976],[38.88617,-77.05981],[38.88618,-77.05986],[38.88618,-77.05992],[38.88619,-77.05997],[38.88619,-77.06004],[38.88618,-77.0601],[38.88618,-77.06015],[38.88617,-77.0602],[38.88616,-77.06024],[38.88614,-77.06028],[38.88613,-77.06032],[38.8861,-77.06037],[38.88607,-77.0604],[38.88605,-77.06044],[38.88601,-77.06047],[38.88598,-77.0605],[38.88594,-77.06052],[38.88587,-77.06056],[38.88581,-77.06057],[38.88575,-77.06058],[38.8857,-77.06057],[38.88565,-77.06057],[38.8856,-77.06055],[38.88554,-77.06052],[38.88549,-77.06049],[38.88544,-77.06045],[38.8854,-77.06041],[38.88535,-77.06036],[38.88532,-77.06031],[38.88529,-77.06027],[38.88527,-77.06019],[38.88525,-77.06014],[38.88524,-77.06008],[38.88524,-77.06001],[38.88524,-77.05995],[38.88524,-77.05989],[38.88525,-77.05983],[38.88526,-77.05977],[38.88528,-77.05971],[38.88531,-77.05966],[38.88533,-77.0596],[38.88536,-77.05956],[38.8854,-77.05951],[38.88542,-77.05948],[38.88546,-77.05945],[38.88549,-77.05943],[38.88551,-77.05941],[38.88555,-77.0594],[38.88558,-77.05939],[38.88562,-77.05938],[38.88565,-77.05938],[38.88571,-77.05936],[38.88576,-77.05934],[38.8858,-77.05931],[38.88583,-77.05929],[38.88586,-77.05925],[38.88589,-77.05922],[38.88593,-77.05917],[38.88597,-77.05912],[38.88601,-77.05909],[38.88608,-77.05901],[38.88614,-77.05882],[38.88837,-77.05266],[38.88854,-77.05219],[38.88862,-77.05199],[38.88866,-77.0519],[38.88869,-77.05183],[38.88873,-77.05176],[38.88876,-77.0517],[38.88881,-77.05165],[38.88885,-77.0516],[38.88891,-77.05155],[38.88896,-77.05152],[38.88902,-77.05149],[38.88907,-77.05147],[38.88913,-77.05145],[38.88919,-77.05144],[38.88925,-77.05143],[38.88934,-77.05142],[38.8894,-77.05141],[38.88945,-77.05139],[38.88951,-77.05137],[38.88958,-77.05134],[38.88964,-77.05131],[38.88969,-77.05128],[38.88975,-77.05125],[38.8898,-77.0512],[38.88987,-77.05115],[38.88991,-77.0511],[38.88996,-77.05105],[38.89001,-77.05098],[38.89004,-77.05093],[38.89007,-77.05088],[38.8901,-77.05082],[38.89012,-77.05077],[38.89015,-77.0507],[38.89017,-77.05064],[38.89019,-77.05057],[38.89021,-77.05051],[38.89019,-77.05032],[38.89018,-77.05022],[38.89018,-77.05016]],[[38.89018,-77.05016],[38.89018,-77.05014],[38.89018,-77.05007],[38.89017,-77.05],[38.89017,-77.04995],[38.89016,-77.04989],[38.89015,-77.04984],[38.89014,-77.04978],[38.89013,-77.04974],[38.89012,-77.0497],[38.89012,-77.04965],[38.89012,-77.04961],[38.89012,-77.04957],[38.89012,-77.04954],[38.89013,-77.04951],[38.89014,-77.04949],[38.89015,-77.04947],[38.89016,-77.04945],[38.89017,-77.04943],[38.8902,-77.04941],[38.89022,-77.04939],[38.89023,-77.04939],[38.89025,-77.04937],[38.89031,-77.04935],[38.89054,-77.04916],[38.8918,-77.04817],[38.89188,-77.04811],[38.89192,-77.04809],[38.89195,-77.04807],[38.89198,-77.04807],[38.89202,-77.04806],[38.89211,-77.04806],[38.89211,-77.04723],[38.89211,-77.04667],[38.89211,-77.04657],[38.89211,-77.04494],[38.89211,-77.04483],[38.89211,-77.04364],[38.89211,-77.04347],[38.89211,-77.04298],[38.89211,-77.04238],[38.89211,-77.04187],[38.89211,-77.0418],[38.89211,-77.04176],[38.89211,-77.04172],[38.89211,-77.04164],[38.89211,-77.04158],[38.89211,-77.04107],[38.89211,-77.04092],[38.89211,-77.0407],[38.89211,-77.04041],[38.89211,-77.03961],[38.89211,-77.03948],[38.89194,-77.03948],[38.89095,-77.03948],[38.88999,-77.03948],[38.88991,-77.03948],[38.88984,-77.03948],[38.88893,-77.03948],[38.88885,-77.03952],[38.88878,-77.03954],[38.8887,-77.03956],[38.88863,-77.03959],[38.88853,-77.03963],[38.88844,-77.03967],[38.88832,-77.03976],[38.88826,-77.03981],[38.88821,-77.03985],[38.88817,-77.03989],[38.88815,-77.03992],[38.88811,-77.03998],[38.88806,-77.04005],[38.88802,-77.04012],[38.88798,-77.04019],[38.88793,-77.04031],[38.8879,-77.04046],[38.88786,-77.04059],[38.88781,-77.04072],[38.88777,-77.04085],[38.88771,-77.04097],[38.88766,-77.04109],[38.88759,-77.04124],[38.88755,-77.04128],[38.88751,-77.04132],[38.88748,-77.04135],[38.88744,-77.04137],[38.8874,-77.04139],[38.88737,-77.0414],[38.88732,-77.04141],[38.88727,-77.04141],[38.88722,-77.0414],[38.88718,-77.04139],[38.88713,-77.04136],[38.88709,-77.04132],[38.88705,-77.04129],[38.88702,-77.04124],[38.88699,-77.04117],[38.88697,-77.04111],[38.88694,-77.041],[38.88694,-77.04086],[38.88695,-77.03811],[38.88695,-77.03794],[38.88694,-77.03764],[38.88694,-77.03761],[38.88694,-77.03747],[38.88694,-77.03689],[38.88692,-77.03662],[38.8869,-77.03651],[38.88688,-77.03641],[38.88684,-77.03624],[38.88679,-77.03609],[38.88674,-77.03595],[38.88668,-77.03583],[38.88662,-77.03571],[38.88655,-77.0356],[38.88648,-77.03549],[38.8864,-77.0354],[38.88632,-77.0353],[38.88623,-77.03522],[38.88614,-77.03514],[38.88605,-77.03508],[38.88595,-77.03501],[38.88585,-77.03495],[38.88557,-77.0348],[38.88539,-77.03469],[38.88525,-77.03461],[38.8851,-77.0345],[38.885,-77.03441],[38.88488,-77.03431],[38.88479,-77.03422],[38.8847,-77.03414],[38.88464,-77.03407],[38.88461,-77.03404],[38.88454,-77.03396],[38.88445,-77.03385],[38.88439,-77.03376],[38.88433,-77.03366],[38.88418,-77.03346],[38.88405,-77.03326],[38.88396,-77.03313],[38.88389,-77.033],[38.88382,-77.03289],[38.88376,-77.03278],[38.88355,-77.03236],[38.88329,-77.03185],[38.88304,-77.03135],[38.88298,-77.03124],[38.88283,-77.03104],[38.88275,-77.03089],[38.8827,-77.0308],[38.88266,-77.0307],[38.88262,-77.0306],[38.88259,-77.0305],[38.88249,-77.03015],[38.88241,-77.02986],[38.88225,-77.0293],[38.8822,-77.02912],[38.88217,-77.02903],[38.88212,-77.02888],[38.8819,-77.02834],[38.88168,-77.02775],[38.88167,-77.02772],[38.88155,-77.02739],[38.88139,-77.02696],[38.88136,-77.02688],[38.8813,-77.0267],[38.88122,-77.02649],[38.88109,-77.02613],[38.88104,-77.02601],[38.88097,-77.02586],[38.8809,-77.02574],[38.88083,-77.02562],[38.88075,-77.02551],[38.88062,-77.02535],[38.88038,-77.02505],[38.88031,-77.02496],[38.88025,-77.02488],[38.88019,-77.0248],[38.87969,-77.02416],[38.87963,-77.02424],[38.8796,-77.02427],[38.87934,-77.02461],[38.87928,-77.02469],[38.87911,-77.02493],[38.87902,-77.02481],[38.87908,-77.02474]]]};
+
+const STATE = {
+  tab: 'map', seg: 'all', tileMode: 'esri',
+  activeId: 'loc',
+  done: new Set(JSON.parse(localStorage.getItem('dc_done_2026') || '[]')),
+  userPos: null, gpsWatchId: null,
+};
+
+function saveDone() {
+  localStorage.setItem('dc_done_2026', JSON.stringify([...STATE.done]));
+  document.getElementById('doneBadge').textContent = `已逛 ${STATE.done.size}/${D.stops.length}`;
+}
+
+function updateClock() {
+  try {
+    const str = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    document.getElementById('dcClock').textContent = `美东 ${str}`;
+  } catch (e) {}
+}
+updateClock(); setInterval(updateClock, 30000);
+
+function gmapCoordUrl(item, mode) {
+  const m = mode || (item.mode === 'ride' ? 'driving' : 'walking');
+  return `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lon}&travelmode=${m}`;
+}
+function gmapPinUrl(item) {
+  return `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lon}`;
+}
+function amapCoordUrl(item, mode) {
+  const f = (mode || item.mode) === 'ride' ? 'd' : 'w';
+  return `https://maps.apple.com/?daddr=${item.lat},${item.lon}&q=${encodeURIComponent(item.en)}&dirflg=${f}`;
+}
+
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function distFromUser(lat, lon) {
+  if (!STATE.userPos) return '';
+  const m = haversineM(STATE.userPos.lat, STATE.userPos.lon, lat, lon);
+  return m < 1000 ? `📍距你 ${m}m` : `📍距你 ${(m/1000).toFixed(1)}km`;
+}
+
+// ==================== FREE ZERO-API-KEY LEAFLET MAP + OFFLINE SPATIAL BASE ====================
+const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([38.8905, -77.024], 14);
+
+// Offline spatial geography backdrop (sits below tiles at zIndex 150; shines through in offline/schematic mode!)
+map.createPane('spatialPane');
+map.getPane('spatialPane').style.zIndex = 150;
+map.getPane('spatialPane').style.pointerEvents = 'none';
+const spatialGroup = L.layerGroup().addTo(map);
+// Potomac River, Tidal Basin & Washington Channel (The Wharf)
+L.polygon([[38.898,-77.065],[38.884,-77.056],[38.870,-77.043],[38.867,-77.032],[38.876,-77.038],[38.881,-77.045],[38.888,-77.052],[38.898,-77.057]], { pane:'spatialPane', color:'none', fillColor:'#CBE4F4', fillOpacity:0.95 }).addTo(spatialGroup);
+L.polygon([[38.8868,-77.0405],[38.8856,-77.0352],[38.8818,-77.0345],[38.8814,-77.0398],[38.8842,-77.0418]], { pane:'spatialPane', color:'none', fillColor:'#CBE4F4', fillOpacity:0.95 }).addTo(spatialGroup);
+L.polygon([[38.8815,-77.0315],[38.8792,-77.0265],[38.8748,-77.0210],[38.8725,-77.0235],[38.8775,-77.0295],[38.8805,-77.0332]], { pane:'spatialPane', color:'none', fillColor:'#CBE4F4', fillOpacity:0.95 }).addTo(spatialGroup);
+// National Mall Green Corridor + Capitol Grounds + White House Park
+L.polygon([[38.8917,-77.0525],[38.8917,-77.0110],[38.8935,-77.0055],[38.8862,-77.0055],[38.8878,-77.0110],[38.8878,-77.0525]], { pane:'spatialPane', color:'#C6DFC0', weight:1, fillColor:'#DCECD4', fillOpacity:0.88 }).addTo(spatialGroup);
+L.polygon([[38.9006,-77.0392],[38.9006,-77.0338],[38.8917,-77.0338],[38.8917,-77.0392]], { pane:'spatialPane', color:'#C6DFC0', weight:1, fillColor:'#DCECD4', fillOpacity:0.85 }).addTo(spatialGroup);
+// Lincoln Reflecting Pool & Capitol Reflecting Pool
+L.polygon([[38.8898,-77.0472],[38.8898,-77.0405],[38.8888,-77.0405],[38.8888,-77.0472]], { pane:'spatialPane', color:'none', fillColor:'#9ACDF0', fillOpacity:0.95 }).addTo(spatialGroup);
+L.polygon([[38.8906,-77.0136],[38.8906,-77.0118],[38.8890,-77.0118],[38.8890,-77.0136]], { pane:'spatialPane', color:'none', fillColor:'#9ACDF0', fillOpacity:0.95 }).addTo(spatialGroup);
+// Major D.C. Avenues for spatial orientation
+[
+  [[38.8921,-77.055],[38.8921,-77.002]], // Constitution Ave
+  [[38.8876,-77.052],[38.8876,-77.002]], // Independence Ave
+  [[38.8998,-77.044],[38.8905,-77.011]], // Pennsylvania Ave
+  [[38.904,-77.0338],[38.876,-77.0338]], // 15th St
+  [[38.904,-77.0219],[38.878,-77.0219]], // 7th St
+  [[38.896,-77.0259],[38.878,-77.0259]], // 10th St / L'Enfant
+  [[38.904,-77.0091],[38.882,-77.0091]], // 1st St / Capitol
+].forEach(line => L.polyline(line, { pane:'spatialPane', color:'#FFFFFF', weight:3.2, opacity:0.92 }).addTo(spatialGroup));
+[
+  [38.8896, -77.0315, 'National Mall 国家广场'],
+  [38.8802, -77.0495, 'Potomac River 波托马克河'],
+  [38.8755, -77.0248, 'Washington Channel'],
+].forEach(([lat, lon, txt]) => {
+  L.marker([lat, lon], { pane:'spatialPane', interactive:false, icon:L.divIcon({ className:'', html:`<div class="sp-lbl">${txt}</div>`, iconSize:[120,16], iconAnchor:[60,8] }) }).addTo(spatialGroup);
+});
+
+const esriLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18
+}).addTo(map);
+const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19
+});
+L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© Esri · OSM · 免Key地图').addTo(map);
+
+function syncZoomClass() {
+  document.getElementById('map').classList.toggle('zoom-detail', map.getZoom() >= 15);
+}
+map.on('zoomend', syncZoomClass);
+
+// Route Lines: Solid Crimson for Walking, Dashed Sky-Blue for Uber/Taxi Rides!
+const walkGroup = L.layerGroup().addTo(map);
+const rideGroup = L.layerGroup().addTo(map);
+[D.walkMallPoly, D.walkWhPoly].forEach(poly => {
+  L.polyline(poly, { color: '#FFFFFF', weight: 7, opacity: 0.9 }).addTo(walkGroup);
+  L.polyline(poly, { color: '#B50938', weight: 4, opacity: 0.92 }).addTo(walkGroup);
+});
+D.ridePolys.forEach(poly => {
+  L.polyline(poly, { color: '#FFFFFF', weight: 6, opacity: 0.75 }).addTo(rideGroup);
+  L.polyline(poly, { color: '#0284C7', weight: 3.4, dashArray: '7 7', opacity: 0.88 }).addTo(rideGroup);
+});
+
+const markerLayer = L.layerGroup().addTo(map);
+
+function visibleStops() {
+  if (STATE.seg === 'day') return D.stops.filter(s => s.order <= 6);
+  if (STATE.seg === 'night') return D.stops.filter(s => s.order >= 6);
+  return D.stops;
+}
+
+const LBL_POS = {
+  capitol: 'pos-top',
+  nga_west: 'pos-top',
+  asian_art: 'pos-top',
+  portrait: 'pos-top',
+  whitehouse_n: 'pos-top',
+  hilton_start: 'pos-left',
+  hilton_rest: 'pos-left'
+};
+
+function renderMarkers() {
+  markerLayer.clearLayers();
+  const list = visibleStops();
+  const hasStart = list.some(s => s.id === 'hilton_start');
+  list.forEach(st => {
+    // Avoid overlapping double-pins at Hilton when both stop 0 and stop 6 are visible
+    if (st.id === 'hilton_rest' && hasStart && STATE.activeId !== 'hilton_rest') return;
+    if (st.id === 'hilton_start' && STATE.activeId === 'hilton_rest') return;
+    const done = STATE.done.has(st.id);
+    const active = STATE.activeId === st.id;
+    const lbl = st.order === 0 ? '🏨' : (st.order === 6 ? '🧥' : (done ? '✓' : st.order));
+    const posCls = LBL_POS[st.id] ? ' ' + LBL_POS[st.id] : '';
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pin-num cat-${st.cat}${done ? ' done' : ''}${active ? ' active' : ''}">${lbl}</div>
+        <div class="pin-label${posCls}">${st.short}</div>
+      </div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    });
+    const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: active ? 900 : (100 - st.order) }).addTo(markerLayer);
+    m.on('click', () => focusStop(st.id, true));
+  });
+
+  D.bonus.forEach(b => {
+    const emoji = b.cat === 'dining' ? '🍽️' : (b.cat === 'landmark' ? '🗼' : '✨');
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pin-bonus">${emoji}</div>
+        <div class="pin-label pin-bonus-lbl">${b.short}</div>
+      </div>`,
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+    const m = L.marker([b.lat, b.lon], { icon, zIndexOffset: 20 }).addTo(markerLayer);
+    m.on('click', () => openDetail(b, true));
+  });
+}
+
+function fitScope() {
+  const pts = visibleStops().map(s => [s.lat, s.lon]);
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 52], paddingBottomRight: [24, 178] });
+}
+
+// ==================== BOTTOM SWIPE RAIL ====================
+const rail = document.getElementById('stopRail');
+let suppressSync = false;
+
+function renderRail() {
+  const list = visibleStops();
+  rail.innerHTML = '';
+  list.forEach(st => {
+    const done = STATE.done.has(st.id);
+    const uDist = distFromUser(st.lat, st.lon);
+    const numTxt = st.order === 0 ? '🏨 出发' : (st.order === 6 ? '🧥 中场' : `第 ${st.order} 站`);
+    const card = document.createElement('div');
+    card.className = 'stop-card' + (STATE.activeId === st.id ? ' active' : '');
+    card.dataset.id = st.id;
+    card.innerHTML = `
+      <div class="sc-top">
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <span class="num-pill cat-${st.cat}">${numTxt} · ${st.time}</span>
+          ${uDist ? `<span style="font-size:10.5px;font-weight:700;color:#0284C7;">${uDist}</span>` : ''}
+        </div>
+        <span style="font-size:10.5px;color:var(--ink3);font-weight:700;">${st.badge}</span>
+      </div>
+      <div class="sc-title">${st.name}</div>
+      <div class="sc-transit${st.mode === 'walk' ? ' walk' : ''}">${st.transit}</div>
+      <div class="sc-picks">重点：${st.picks[0]}</div>
+      <div class="sc-actions">
+        <button class="btn-sm pri" onclick="openStopById('${st.id}')">详介 & 清单</button>
+        <a class="btn-sm nav" href="${gmapCoordUrl(st)}" target="_blank" rel="noopener">🗺️ Google坐标</a>
+        <button class="btn-sm${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓ 已去' : '☆ 打卡'}</button>
+      </div>`;
+    rail.appendChild(card);
+  });
+}
+
+let stimer = null;
+rail.addEventListener('scroll', () => {
+  if (suppressSync) return;
+  clearTimeout(stimer);
+  stimer = setTimeout(() => {
+    const c = rail.scrollLeft + rail.clientWidth / 2;
+    let best = null, bd = Infinity;
+    rail.querySelectorAll('.stop-card').forEach(el => {
+      const d = Math.abs((el.offsetLeft + el.offsetWidth / 2) - c);
+      if (d < bd) { bd = d; best = el.dataset.id; }
+    });
+    if (best && best !== STATE.activeId) focusStop(best, false);
+  }, 120);
+}, { passive: true });
+
+function focusStop(id, scrollCard = true) {
+  const st = D.stops.find(s => s.id === id);
+  if (!st) return;
+  STATE.activeId = id;
+  renderMarkers();
+  rail.querySelectorAll('.stop-card').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+  map.setView([st.lat - 0.0014, st.lon], 16, { animate: true });
+  if (scrollCard) {
+    const card = rail.querySelector(`.stop-card[data-id="${id}"]`);
+    if (card) {
+      suppressSync = true;
+      rail.scrollTo({ left: Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth)/2), behavior: 'smooth' });
+      setTimeout(() => { suppressSync = false; }, 450);
+    }
+  }
+}
+
+// ==================== DETAIL SHEET ====================
+const backdrop = document.getElementById('backdrop');
+const sheet = document.getElementById('sheet');
+function closeSheet() { backdrop.classList.remove('open'); sheet.classList.remove('open'); }
+backdrop.onclick = closeSheet;
+document.getElementById('sheetClose').onclick = closeSheet;
+
+window.openStopById = function(id) {
+  const st = D.stops.find(s => s.id === id);
+  if (st) openDetail(st, false);
+};
+
+function openDetail(item, isBonus) {
+  const done = STATE.done.has(item.id);
+  const uDist = distFromUser(item.lat, item.lon);
+  const coordStr = `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}`;
+
+  document.getElementById('sheetHead').innerHTML = `
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+      <span class="num-pill cat-${item.cat}">${isBonus ? item.tag : (item.order === 0 ? '🏨 起点' : (item.order === 6 ? '🧥 休整' : '第 ' + item.order + ' 站'))}</span>
+      ${item.time ? `<span style="font-size:11px;color:var(--rose);font-weight:700;">${item.time}</span>` : ''}
+      ${uDist ? `<span style="font-size:11px;color:#0284C7;font-weight:700;">${uDist}</span>` : ''}
+    </div>
+    <div style="font-size:17px;font-weight:800;">${item.name}</div>
+    <div style="font-size:11.5px;color:var(--ink3);">${item.en} · ${item.addr}</div>`;
+
+  let html = `<div style="font-size:12px;font-weight:700;color:var(--teal);background:var(--teal-soft);padding:6px 10px;border-radius:9px;margin-bottom:8px;">🕒 ${item.hours}</div>`;
+  if (item.transit) html += `<div style="font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:6px 10px;border-radius:9px;margin-bottom:10px;">${item.transit}</div>`;
+  html += `<p style="font-size:13.5px;color:var(--ink);line-height:1.65;margin:0 0 10px;">${item.desc}</p>`;
+  if (item.picks && item.picks.length) {
+    html += `<div class="pick-box"><h4>✨ 必看重点 & 实用提示</h4><ul>${item.picks.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+  }
+  html += `<div style="font-size:11px;color:var(--ink3);margin:8px 0 4px;">GPS 精准坐标：<code>${coordStr}</code></div>`;
+  html += `<div style="display:flex;gap:7px;margin-top:8px;">
+    <a class="btn-sm nav" style="height:38px;" href="${gmapCoordUrl(item, 'walking')}" target="_blank" rel="noopener">🚶 Google 步行</a>
+    <a class="btn-sm nav" style="height:38px;" href="${gmapCoordUrl(item, 'driving')}" target="_blank" rel="noopener">🚕 Google 打车</a>
+    <a class="btn-sm nav" style="height:38px;" href="${amapCoordUrl(item)}" target="_blank" rel="noopener">🍎 Apple 地图</a>
+  </div>`;
+  if (!isBonus) {
+    html += `<button class="btn-sm${done ? ' done' : ' pri'}" style="width:100%;height:40px;margin-top:8px;" onclick="toggleDone('${item.id}');openStopById('${item.id}');">${done ? '✓ 已打卡参观（点击取消）' : '☆ 标记此站已完成'}</button>`;
+  }
+  document.getElementById('sheetBody').innerHTML = html;
+  backdrop.classList.add('open');
+  sheet.classList.add('open');
+}
+
+window.toggleDone = function(id) {
+  if (STATE.done.has(id)) STATE.done.delete(id); else STATE.done.add(id);
+  saveDone(); renderMarkers(); renderRail(); renderPlan();
+};
+
+// ==================== GPS ====================
+let gpsDot = null, gpsCircle = null;
+const gpsBtn = document.getElementById('gpsBtn');
+const gpsToast = document.getElementById('gpsToast');
+function showToast(m, ms = 3000) { gpsToast.textContent = m; gpsToast.classList.add('show'); if (ms > 0) setTimeout(() => gpsToast.classList.remove('show'), ms); }
+
+gpsBtn.onclick = () => {
+  if (!navigator.geolocation) { showToast('当前浏览器不支持定位'); return; }
+  if (STATE.gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(STATE.gpsWatchId); STATE.gpsWatchId = null;
+    gpsBtn.classList.remove('gps-on'); gpsBtn.textContent = '📍 我在哪';
+    if (gpsDot) { map.removeLayer(gpsDot); map.removeLayer(gpsCircle); gpsDot = null; }
+    showToast('已关闭定位'); return;
+  }
+  showToast('正在获取手机 GPS 位置...', 0);
+  gpsBtn.classList.add('gps-on'); gpsBtn.textContent = '📍 定位中';
+  let first = true;
+  STATE.gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    STATE.userPos = { lat, lon }; gpsBtn.textContent = '📍 定位开';
+    if (!gpsDot) {
+      gpsCircle = L.circle([lat, lon], { radius: Math.min(pos.coords.accuracy, 90), color: '#0284C7', fillColor: '#38BDF8', fillOpacity: 0.2, weight: 1 }).addTo(map);
+      gpsDot = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: '#0284C7', fillOpacity: 1 }).addTo(map);
+    } else { gpsDot.setLatLng([lat, lon]); gpsCircle.setLatLng([lat, lon]); }
+    if (first) { first = false; map.setView([lat, lon], 15, { animate: true }); showToast('已定位！各站已显示实时距离'); }
+    renderRail();
+  }, () => { gpsBtn.classList.remove('gps-on'); gpsBtn.textContent = '📍 我在哪'; STATE.gpsWatchId = null; showToast('请允许浏览器位置权限'); }, { enableHighAccuracy: true, timeout: 12000 });
+};
+
+// ==================== TIMELINE & LIST ====================
+function renderPlan() {
+  const c = document.getElementById('planContainer');
+  let html = `<div class="hero">
+    <h2>🇺🇸 12月22日（周二）华盛顿一日精编动线</h2>
+    <p>白天沿国家广场由东向西轻松漫步（国会图书馆 → 植物园圣诞展 → 国立美术馆 → 亚洲艺术馆 → 步行8分回 Hilton 酒店加衣）；入夜后用 5–8 分钟短途 Uber 丝滑串联「开至19:00的国家肖像画廊 → 白宫国家圣诞树 → 林肯纪念堂夜景 → The Wharf 晚餐」！</p>
+    <div class="hero-tags">
+      <span class="htag">📚 10:00 已约国会图书馆</span>
+      <span class="htag">🚶 白天步行零折返</span>
+      <span class="htag">🚕 夜晚打车不挨冻</span>
+      <span class="htag">✨ 含全部第一档彩蛋</span>
+    </div>
+  </div>`;
+
+  const phases = new Map();
+  D.stops.forEach(st => { if (!phases.has(st.phase)) phases.set(st.phase, []); phases.get(st.phase).push(st); });
+  phases.forEach((items, title) => {
+    html += `<div class="phase-card"><div class="phase-head">${title}</div>`;
+    items.forEach(st => {
+      const done = STATE.done.has(st.id);
+      html += `<div class="tl-row${done ? ' done' : ''}">
+        <button class="chk${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓' : ''}</button>
+        <div class="tl-body">
+          <div class="tl-top">
+            <div class="tl-name">${st.order === 0 ? '🏨' : (st.order === 6 ? '🧥' : st.order + '.')} ${st.name}</div>
+            <span class="tl-time">${st.time}</span>
+          </div>
+          <div class="tl-mode${st.mode === 'walk' ? ' walk' : ''}">${st.transit}</div>
+          <div class="tl-desc">${st.desc}</div>
+          <ul class="tl-picks">${st.picks.map(p => `<li>${p}</li>`).join('')}</ul>
+          <div class="tl-btns">
+            <button class="mini-btn rose" onclick="jumpToMap('${st.id}')">📍 地图看点</button>
+            <a class="mini-btn blue" href="${gmapCoordUrl(st)}" target="_blank" rel="noopener">🗺️ Google 导航</a>
+            <a class="mini-btn blue" href="${amapCoordUrl(st)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `<div class="tip-box">
+    <h4>💡 弹性替换提示（Renwick 工艺馆 & Old Ebbitt Grill 圣诞晚餐）</h4>
+    <p>① 如果 16:45 逛完亚洲艺术馆精神充沛、不想回酒店，可直接打车 7 分钟去白宫斜对面的 <strong>伦威克工艺艺术馆（Renwick Gallery，开至 17:30）</strong> 看《Handwork》当代精致手工艺展，出来正好步行 2 分钟看白宫圣诞树；② 晚餐除了酒店旁 The Wharf 码头，白宫步行 2 分钟的 1856 年老店 <strong>Old Ebbitt Grill</strong> 圣诞装饰极美（建议提前预约）。</p>
+  </div>`;
+  c.innerHTML = html;
+}
+
+function renderList() {
+  const c = document.getElementById('listContainer');
+  const all = [...D.stops.map(s => ({ ...s, isBonus: false })), ...D.bonus.map(b => ({ ...b, isBonus: true }))];
+  let html = '';
+  all.forEach(it => {
+    const tag = it.isBonus ? it.tag : (it.order === 0 ? '🏨 酒店' : (it.order === 6 ? '🧥 中场' : `主线第 ${it.order} 站`));
+    html += `<div class="phase-card" style="padding:11px 13px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <span class="num-pill cat-${it.cat}">${tag}</span>
+        <span style="font-size:11px;color:var(--ink3);">${it.hours}</span>
+      </div>
+      <div style="font-size:15px;font-weight:800;">${it.name}</div>
+      <div style="font-size:11.5px;color:var(--ink3);margin-bottom:5px;">${it.en} · <code>${it.lat.toFixed(4)}, ${it.lon.toFixed(4)}</code></div>
+      <div style="font-size:12.5px;color:var(--ink2);margin-bottom:8px;">${it.desc}</div>
+      <div class="tl-btns">
+        <button class="mini-btn rose" onclick="${it.isBonus ? `jumpBonus('${it.id}')` : `jumpToMap('${it.id}')`}">📍 地图定位</button>
+        <a class="mini-btn blue" href="${gmapPinUrl(it)}" target="_blank" rel="noopener">🗺️ Google 坐标</a>
+        <a class="mini-btn blue" href="${amapCoordUrl(it)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+      </div>
+    </div>`;
+  });
+  c.innerHTML = html;
+}
+
+window.jumpToMap = function(id) { switchTab('map'); setTimeout(() => focusStop(id, true), 80); };
+window.jumpBonus = function(id) {
+  const b = D.bonus.find(x => x.id === id); if (!b) return;
+  switchTab('map'); setTimeout(() => { map.setView([b.lat - 0.001, b.lon], 16, { animate: true }); openDetail(b, true); }, 80);
+};
+
+function switchTab(tab) {
+  STATE.tab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'map') setTimeout(() => map.invalidateSize(), 60);
+  if (tab === 'plan') renderPlan();
+  if (tab === 'list') renderList();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.querySelectorAll('#mapFilterBar .chip[data-seg]').forEach(ch => {
+  ch.onclick = () => {
+    STATE.seg = ch.dataset.seg;
+    document.querySelectorAll('#mapFilterBar .chip[data-seg]').forEach(x => x.classList.toggle('active', x === ch));
+    renderMarkers(); renderRail(); fitScope();
+  };
+});
+
+document.getElementById('tileToggle').onclick = function() {
+  if (STATE.tileMode === 'esri') {
+    STATE.tileMode = 'osm'; map.removeLayer(esriLayer); osmLayer.addTo(map);
+    this.textContent = '🗺️ 切简图'; this.classList.add('gps-on');
+    showToast('已切换为 OpenStreetMap 街道底图');
+  } else if (STATE.tileMode === 'osm') {
+    STATE.tileMode = 'schematic'; map.removeLayer(osmLayer);
+    this.textContent = '🗺️ 切实景'; this.classList.add('gps-on');
+    showToast('已切换为离线空间简图（零流量）');
+  } else {
+    STATE.tileMode = 'esri'; esriLayer.addTo(map);
+    this.textContent = '🗺️ 切OSM'; this.classList.remove('gps-on');
+    showToast('已切换为 Esri 免费实景底图');
+  }
+};
+document.getElementById('fitBtn').onclick = fitScope;
+
+// Boot
+saveDone();
+renderMarkers();
+renderRail();
+fitScope();
+syncZoomClass();
+setTimeout(() => {
+  const card = rail.querySelector('.stop-card[data-id="loc"]');
+  if (card) { suppressSync = true; rail.scrollLeft = Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth)/2); setTimeout(() => { suppressSync = false; }, 200); }
+}, 80);
+
+if (location.hash) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('tab')) switchTab(p.get('tab'));
+  if (p.get('stop')) setTimeout(() => openStopById(p.get('stop')), 250);
+}
+</script>
+</body>
+</html>

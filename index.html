@@ -307,8 +307,9 @@ button, a { font-family: inherit; }
   <header class="header">
     <div class="trip-switch">
       <div class="trip-pills">
-        <a class="trip-pill active" href="./index.html">🛍️ 12/21 MoMA + Nolita</a>
-        <a class="trip-pill" href="./met.html">🏛️ 大都会实景导览</a>
+        <a class="trip-pill active" href="./index.html">🛍️ 12/21 Nolita</a>
+        <a class="trip-pill" href="./dc.html">🇺🇸 12/22 华盛顿</a>
+        <a class="trip-pill" href="./met.html">🏛️ 大都会</a>
       </div>
       <div class="nyc-clock" id="nycClock">纽约时间 --:--</div>
     </div>
@@ -335,6 +336,7 @@ button, a { font-family: inherit; }
         <div class="map-fabs">
           <button class="fab" id="gpsBtn" title="手机实时定位">📍 我在哪</button>
           <button class="fab" id="fitBtn" title="回到 Nolita 路线">⌖ 全览</button>
+          <button class="fab" id="tileToggle" title="切换免费地图源">🗺️ 切OSM</button>
         </div>
         <div class="rail-wrap">
           <div class="rail" id="stopRail"></div>
@@ -441,19 +443,32 @@ function distFromUserText(lat, lon) {
 }
 
 function appleMapsUrl(item) {
-  return `https://maps.apple.com/?daddr=${encodeURIComponent(item.addr)}&dirflg=w`;
+  return `https://maps.apple.com/?daddr=${item.lat},${item.lon}&q=${encodeURIComponent(item.en)}&dirflg=w`;
 }
 function googleMapsUrl(item) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.en + ', ' + item.addr)}&travelmode=walking`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lon}&travelmode=walking`;
 }
 
 // ==================== LEAFLET MAP ====================
 const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([40.7224, -73.9970], 16);
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  maxZoom: 20, subdomains: 'abcd'
+const esriLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18
 }).addTo(map);
-L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© OSM · Carto').addTo(map);
+const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19
+});
+let tileMode = 'esri';
+document.getElementById('tileToggle').onclick = function() {
+  if (tileMode === 'esri') {
+    tileMode = 'osm'; map.removeLayer(esriLayer); osmLayer.addTo(map);
+    this.textContent = '🗺️ 切Esri'; this.classList.add('gps-on');
+  } else {
+    tileMode = 'esri'; map.removeLayer(osmLayer); esriLayer.addTo(map);
+    this.textContent = '🗺️ 切OSM'; this.classList.remove('gps-on');
+  }
+};
+L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© Esri · OSM · 免Key地图').addTo(map);
 
 // Walking Route Polylines
 const mainCasing = L.polyline(D.mainPoly, { color: '#FFFFFF', weight: 7.5, opacity: 0.92, lineJoin: 'round' }).addTo(map);
