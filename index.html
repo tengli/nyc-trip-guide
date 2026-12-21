@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FAF7F2">
-<title>12/21 MoMA + Nolita 3小时漫步导览 · 纽约定制指南</title>
+<title>12/21 MoMA + Nolita + Amtrak 197 赴华盛顿导览</title>
 <link rel="stylesheet" href="./vendor/leaflet.css">
 <script src="./vendor/leaflet.js"></script>
 <style>
@@ -258,7 +258,7 @@ button, a { font-family: inherit; }
 /* Bottom Tabbar */
 .tabbar {
   flex: 0 0 auto; z-index: 450; background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
-  display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 6px calc(6px + var(--safe-b));
+  display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 6px calc(6px + var(--safe-b));
 }
 .tab-btn {
   border: none; background: transparent; color: var(--ink3);
@@ -299,6 +299,48 @@ button, a { font-family: inherit; }
 .pick-box h4 { margin: 0 0 5px; font-size: 12.5px; color: var(--rose); }
 .pick-box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink); }
 .pick-box li { margin-bottom: 3px; }
+
+.chip.train-on { background: #1D4ED8; color: #fff; border-color: #1D4ED8; }
+.pin-num.cat-hotel { background: var(--teal); width: 30px; height: 30px; font-size: 13px; }
+.pin-num.cat-train { background: #1D4ED8; width: 30px; height: 30px; font-size: 13px; }
+.pin-bonus.cat-train { border-color: #1D4ED8; }
+.num-pill.cat-hotel { background: var(--teal); }
+.num-pill.cat-train { background: #1D4ED8; }
+.pin-label.pos-top { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 3px; }
+.pin-label.pos-right { left: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-left: 4px; }
+.pin-label.pos-left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-right: 4px; }
+.ticket-hero {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%); color: #F8FAFC;
+  border-radius: 16px; padding: 14px 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.ticket-code-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 10px; padding: 7px 10px; margin: 8px 0 10px; font-size: 12px;
+}
+.ticket-route {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 2px 4px;
+}
+.tr-time { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.tr-stn { font-size: 11.5px; color: #CBD5E1; margin-top: 2px; }
+.tr-mid { flex: 1; text-align: center; font-size: 11px; color: #93C5FD; border-bottom: 2px dashed rgba(147,197,253,0.45); padding-bottom: 4px; }
+.stop-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+.stop-table th, .stop-table td { padding: 6px 8px; border-bottom: 1px solid #F1ECE3; text-align: left; }
+.stop-table th { background: #FAF7F2; color: var(--ink2); font-weight: 700; font-size: 11.5px; }
+.stop-table tr:last-child td { border-bottom: none; }
+.step-item { display: flex; gap: 10px; padding: 10px 13px; border-bottom: 1px solid #F1ECE3; }
+.step-item:last-child { border-bottom: none; }
+.step-badge {
+  width: 24px; height: 24px; border-radius: 50%; background: #1D4ED8; color: #fff;
+  font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+}
+.ent-table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+.ent-table th, .ent-table td { padding: 7px 8px; border-bottom: 1px solid #F1ECE3; vertical-align: top; text-align: left; }
+.ent-table th { background: #FAF7F2; color: var(--ink2); font-weight: 700; }
+.svg-wrap { padding: 10px; background: #FAF7F2; border-top: 1px solid var(--border); }
+.svg-wrap svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--border); }
+
 </style>
 </head>
 <body>
@@ -314,7 +356,7 @@ button, a { font-family: inherit; }
       <div class="nyc-clock" id="nycClock">纽约时间 --:--</div>
     </div>
     <div class="header-sub">
-      <span><strong>周一实景步行导览</strong> · 12站主线 2.1km (步行约28分)</span>
+      <span><strong>12/21 全天</strong> · MoMA → Nolita → 18:09 Amtrak 197 赴华盛顿</span>
       <span id="doneBadge" style="color:var(--rose);font-weight:700;">已逛 0/13</span>
     </div>
   </header>
@@ -324,6 +366,7 @@ button, a { font-family: inherit; }
     <section id="view-map" class="view active">
       <div class="map-bar" id="mapFilterBar">
         <button class="chip active" data-cat="all">全部路线</button>
+        <button class="chip" id="trainScopeBtn">🚄 197次进站路线</button>
         <button class="chip" data-cat="cute">🎀 日系/文创</button>
         <button class="chip" data-cat="nyc">💎 纽约独有</button>
         <button class="chip" data-cat="cafe">☕ 咖啡烘焙</button>
@@ -350,6 +393,10 @@ button, a { font-family: inherit; }
     </section>
 
     <!-- TAB 3: ALL SHOPS -->
+    <section id="view-train" class="view">
+      <div class="scroll" id="trainContainer"></div>
+    </section>
+
     <section id="view-shops" class="view">
       <div class="map-bar" id="shopFilterBar">
         <button class="chip active" data-sc="all">全部 20 店</button>
@@ -363,8 +410,9 @@ button, a { font-family: inherit; }
 
   <nav class="tabbar">
     <button class="tab-btn active" data-tab="map"><span class="ico">🗺️</span><span>实景导航</span></button>
-    <button class="tab-btn" data-tab="plan"><span class="ico">🕒</span><span>3小时时刻表</span></button>
-    <button class="tab-btn" data-tab="shops"><span class="ico">🛍️</span><span>全部店铺</span></button>
+    <button class="tab-btn" data-tab="plan"><span class="ico">🕒</span><span>全天时刻表</span></button>
+    <button class="tab-btn" data-tab="shops"><span class="ico">🛍️</span><span>Nolita店铺</span></button>
+    <button class="tab-btn" data-tab="train"><span class="ico">🚄</span><span>197次坐车</span></button>
   </nav>
 </div>
 
@@ -380,7 +428,7 @@ button, a { font-family: inherit; }
 </div>
 
 <script>
-const D = {"stops":[{"id":"moma","order":0,"group":"moma","cat":"museum","phase":"上午 · MoMA 2小时极速精华（10:30–12:30）","time":"10:30 – 12:30","stay":"120分钟","name":"MoMA 现代艺术博物馆","short":"MoMA","en":"The Museum of Modern Art","addr":"11 W 53rd St, New York, NY 10019","lat":40.761194,"lon":-73.977013,"hours":"周一 10:30–17:30（17:15开始清场）","openH":10.5,"closeH":17.5,"badge":"🏛️ 起点 · 必看","vibe":"先逛人最少的第一波！","desc":"建议 10:30 准时入馆直冲 5 层（1880s–1940s）：梵高《星月夜》、莫奈巨幅《睡莲》、毕加索《亚维农少女》、达利《记忆的永恒》、马蒂斯《舞》；再下 4 层看安迪·沃霍尔《金宝汤罐头》、波洛克滴画与草间弥生/当代精华，2 小时刚刚好！","picks":["5层必看：《星月夜》、莫奈《睡莲》、卢梭《沉睡的吉普赛人》","4层必看：沃霍尔《玛丽莲梦露》、波洛克《一号》","12:30 出来步行 5 分钟搭 F 线（47-50 St）至 Broadway-Lafayette，或 6 号线（51 St）至 Spring St（约 15 分钟）"],"walkFromPrev":null},{"id":"lacabra","order":1,"group":"main","cat":"cafe","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:00 – 13:20","stay":"20分钟","name":"La Cabra 咖啡烘焙","short":"La Cabra","en":"La Cabra (SoHo / Nolita)","addr":"284 Lafayette St, New York, NY 10012","lat":40.72435,"lon":-73.996281,"hours":"周一 07:00–20:00","openH":7.0,"closeH":20.0,"badge":"☕ 必吃豆蔻卷","vibe":"北欧极简木质风 · 浅烘天花板","desc":"从 Broadway-Lafayette 地铁站出站走 2 分钟即达！丹麦名店纽约分号，浅木空间极度契合日系极简审美。点一杯浅烘拿铁或手冲配温热的招牌豆蔻卷，正式开启 Nolita 下午茶逛街。","picks":["Cardamom Bun（豆蔻卷，外微酥内柔软香气绝佳）","北欧浅烘手冲 / 拿铁","精致极简包装的咖啡豆伴手礼"],"walkFromPrev":{"label":"地铁 F线 Broadway-Lafayette 站出站步行 2 分钟 (140m)"}},{"id":"loveadorned","order":2,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:25 – 13:35","stay":"10分钟","name":"Love Adorned 精致买手店","short":"Love Adorned","en":"Love Adorned","addr":"269 Elizabeth St, New York, NY 10012","lat":40.724061,"lon":-73.993873,"hours":"周一 12:00–19:00","openH":12.0,"closeH":19.0,"badge":"🎀 日系手作感","vibe":"东京代官山式策展美学","desc":"沿 Prince St 向东漫步 4 分钟拐入 Elizabeth St！整间店像一本立体的生活方式杂志，精选手工日系陶杯、天然线香、微缩精致首饰与极有品味的奇趣小礼物。","picks":["手工日系陶瓷花瓶与小茶杯","精致天然线香与黄铜香插","细腻小巧的细链与耳骨夹"],"walkFromPrev":{"dist_m":330,"dur_min":4}},{"id":"lelabo","order":3,"group":"main","cat":"nyc","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:35 – 13:45","stay":"10分钟","name":"Le Labo 纽约创始旗舰店","short":"Le Labo","en":"Le Labo (Original Nolita Lab)","addr":"233 Elizabeth St, New York, NY 10012","lat":40.723123,"lon":-73.994183,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 纽约诞生地","vibe":"2006年全球第一家门店","desc":"往南走 1 分钟就到！这里是 Le Labo 2006 年在纽约起家的传奇创始实验室，斑驳木柜与手写处方签质感满满，买香可现场定制印名字与纽约日期。","picks":["经典 Santal 33 / Thé Noir 29 / Another 13 试香","便携小支探索装与护手霜（好带不重）","定制名字 + New York 纪念标签"],"walkFromPrev":{"dist_m":107,"dur_min":1}},{"id":"kinto","order":4,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:45 – 14:00","stay":"15分钟","name":"KINTO Store New York","short":"KINTO","en":"KINTO Store New York","addr":"211 Elizabeth St, New York, NY 10012","lat":40.72258,"lon":-73.994388,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 日系必逛","vibe":"日本滋贺国民极简家居旗舰店","desc":"就在 Le Labo 往南半分钟！美国极少数独立实体旗舰店，全店陈列 KINTO 标志性的温润哑光陶瓷杯、双层耐热玻璃杯、手冲咖啡壶与低饱和度随行杯，触感与配色绝美。","picks":["Day Off / Travel Tumbler 低饱和色系保温杯","Kronos 双层耐热玻璃咖啡杯","温润釉色 Ceramic Lab 马克杯与小碟"],"walkFromPrev":{"dist_m":63,"dur_min":1}},{"id":"matchaful","order":5,"group":"main","cat":"cafe","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:05 – 14:15","stay":"10分钟","name":"Matchaful 宇治抹茶咖啡","short":"Matchaful","en":"Matchaful (Nolita)","addr":"217 Mulberry St, New York, NY 10012","lat":40.722241,"lon":-73.99636,"hours":"周一 08:30–18:00","openH":8.5,"closeH":18.0,"badge":"🍵 现打日本抹茶","vibe":"清爽单产地抹茶拿铁","desc":"从 KINTO 沿 Spring St 向西拐进 Mulberry St！先在清爽简约的 Matchaful 买一杯现打日本单产地抹茶拿铁（或抹茶曲奇）拿在手里喝，斜对面 224 号就是纽约潮牌地标 Aimé Leon Dore 可顺眼打卡。","picks":["Ceremonial Matcha Latte（可选燕麦奶微甜）","抹茶或黑芝麻软曲奇","顺路打卡斜对面 Aimé Leon Dore（224 Mulberry St）橱窗"],"walkFromPrev":{"dist_m":297,"dur_min":4}},{"id":"goods234","order":6,"group":"main","cat":"cute","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:15 – 14:40","stay":"25分钟","name":"Goods for the Study 文具圣地","short":"Goods文具","en":"Goods for the Study (234 & 236 Mulberry)","addr":"234 & 236 Mulberry St, New York, NY 10012","lat":40.722593,"lon":-73.995768,"hours":"周一 12:00–20:00","openH":12.0,"closeH":20.0,"badge":"🎀 文创天花板","vibe":"两间相邻书房级文具天堂","desc":"本行程文创最高潮！由纽约传奇书店 McNally Jackson 打造，记得**两间门面都要进**：236 号是整面复古药柜式试笔墙，集齐大量超细日系水笔（Pilot/Pentel）、钢笔与黄铜尺；234 号满屋手账本、日系和纸、精美贺卡与桌面收纳。","picks":["236号：整面试笔墙挑顺手日系细笔、黄铜夹子与迷你削笔刀","234号：精致手账本、设计感纽约明信片/贺卡、可爱桌面托盘","店里自制文创帆布袋质感超好"],"walkFromPrev":{"dist_m":106,"dur_min":1}},{"id":"dsdurga","order":7,"group":"main","cat":"nyc","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:40 – 14:50","stay":"10分钟","name":"D.S. & Durga 纽约独立香氛","short":"D.S.&Durga","en":"D.S. & Durga","addr":"255 Mulberry St, New York, NY 10012","lat":40.723275,"lon":-73.996038,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 布鲁克林原生","vibe":"音乐与文学感纽约小众香","desc":"就在 Goods for the Study 往北走 1 分钟！建筑师与音乐人夫妇在布鲁克林创立的纽约宝藏香氛，每一瓶都配有一段故事与专属歌单，店面极富现代建筑美感。","picks":["Debaser（无花果木质）、Radio Bombay、I Don't Know What 叠喷香","纽约主题香薰蜡烛（如 Breakfast Leipzig / Concrete After Lightning）","高颜值车载/衣橱香片（平价好带伴手礼！）"],"walkFromPrev":{"dist_m":104,"dur_min":1}},{"id":"momastore","order":8,"group":"main","cat":"cute","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"14:55 – 15:15","stay":"20分钟","name":"MoMA Design Store SoHo 旗舰店","short":"MoMA商店","en":"MoMA Design Store SoHo","addr":"81 Spring St, New York, NY 10012","lat":40.722922,"lon":-73.997979,"hours":"周一 10:00–19:00","openH":10.0,"closeH":19.0,"badge":"🎀 必逛旗舰店","vibe":"日系设计师与现代文创大本营","desc":"向西走 3 分钟即到 Spring St！比上午 MoMA 博物馆内商店面积更大、陈列更爽，大量日本当代艺术衍生品（草间弥生、奈良美智）、精巧日系设计文具与趣味居家小物。**正对面 80 号是 Balthazar Bakery，斜对面 72 号是粉嫩 Glossier 旗舰店！**","picks":["草间弥生 / 奈良美智 / MoMA 联名创意小物与袜子/环保袋","精巧桌面灯具、极简文具与艺术画册","顺路对面 Balthazar 带个杏仁可颂，或逛 72号 Glossier 买可爱润唇膏挂件"],"walkFromPrev":{"dist_m":236,"dur_min":3}},{"id":"catbird","order":9,"group":"main","cat":"nyc","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:20 – 15:35","stay":"15分钟","name":"Catbird 极细金饰旗舰店","short":"Catbird","en":"Catbird (SoHo)","addr":"253 Centre St, New York, NY 10013","lat":40.720656,"lon":-73.99808,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 亚洲精致必爱","vibe":"纽约本土纤细少女感 14K 金饰","desc":"向南漫步 4 分钟到 Centre St！布鲁克林起家的纽约现象级轻奢珠宝，以“纤细如发丝却闪亮”的 14K 金细戒、超萌微雕吊坠（蝴蝶结、天鹅、小花、常有 Miffy/联名款）闻名，完全长在亚洲精致审美点上。","picks":["Threadbare / Sweet Nothing 经典极细 14K 金戒（可叠戴）","迷你金吊坠（蝴蝶结、小书、纽约苹果等）","招牌免摘焊接手链（Forever Bracelet，视现场排队情况）"],"walkFromPrev":{"dist_m":317,"dur_min":4}},{"id":"maman","order":10,"group":"main","cat":"cafe","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:35 – 15:45","stay":"10分钟","name":"Maman 青花瓷风烘焙咖啡","short":"Maman","en":"Maman (Centre St)","addr":"239 Centre St, New York, NY 10013","lat":40.72029,"lon":-73.998397,"hours":"周一 07:30–18:00","openH":7.5,"closeH":18.0,"badge":"🍪 网红曲奇&陶瓷","vibe":"法式蓝白青花瓷优雅氛围","desc":"就在 Catbird 隔壁 49 米！蓝白青花纹外带杯、干花与原木柜台极度上镜，她家的核桃黑巧曲奇被奥普拉评为“最爱清单”，顺便可以看看店里卖的可爱兔兔/青花陶瓷杯。","picks":["Nutty Chocolate Chip Cookie（招牌夏威夷果核桃黑巧曲奇，必试！）","开心果可颂 / 薰衣草热巧","周边蓝白纹马克杯"],"walkFromPrev":{"dist_m":49,"dur_min":1}},{"id":"pearlriver","order":11,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"15:48 – 16:00","stay":"12分钟","name":"Pearl River Mart 亚裔设计百货","short":"Pearl River","en":"Pearl River Mart","addr":"452 Broadway, New York, NY 10013","lat":40.720273,"lon":-74.000386,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 纽约亚裔文创","vibe":"可爱亚洲陶瓷 × 纽约亚裔插画","desc":"向西 3 分钟到 Broadway！纽约开了半个世纪的传奇亚裔设计百货，汇集超多日系/中式可爱碗碟、小巧筷架、招财猫，以及纽约本地亚裔独立插画师设计的趣味贴纸、帆布袋与挂件。","picks":["可爱日系柴犬/猫咪小酱料碟与筷架","纽约亚裔设计师文创明信片、冰箱贴与帆布袋","有趣的小包装亚洲零食"],"walkFromPrev":{"dist_m":223,"dur_min":3}},{"id":"baggu","order":12,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"16:04 – 16:20","stay":"16分钟","name":"Baggu SoHo 旗舰店","short":"BAGGU","en":"BAGGU SoHo","addr":"91 Grand St, New York, NY 10013","lat":40.721414,"lon":-74.002159,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 可爱实用收官","vibe":"蝴蝶结/格纹/联名尼龙包天堂","desc":"轻松收官站！整面墙彩虹般排列的环保折叠袋、爆火尼龙月牙斜挎包、蓬松电脑包与超可爱迷你包挂件（经常有 Miffy、Hello Kitty/Sanrio、小蝴蝶结等日系可爱合作款），逛完 16:20 正好亮起圣诞街头夜灯，附近 Canal St 地铁站四通八达！","picks":["Medium / Small Nylon Crescent Bag（轻便能装的月牙包）","可爱印花 Puffy 眼镜袋 / 电脑包 / 迷你包挂件","折叠环保袋（自用或送朋友绝佳）"],"walkFromPrev":{"dist_m":269,"dur_min":4}}],"bonus":[{"id":"ald","cat":"nyc","tag":"顺路 · ⑤旁","name":"Aimé Leon Dore 旗舰店","short":"ALD","en":"Aimé Leon Dore","addr":"224 Mulberry St, New York, NY 10012","lat":40.722327,"lon":-73.995865,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"desc":"就在 Matchaful 斜对面！纽约最红的复古绅士街头生活方式地标，门口有 Café Leon Dore 外带咖啡窗口，空间质感一流。","picks":["复古棒球帽与针织单品","门口希腊冰咖啡 Freddo Espresso"]},{"id":"balthazar","cat":"cafe","tag":"顺路 · ⑧对面","name":"Balthazar Bakery 法式面包房","short":"Balthazar","en":"Balthazar Bakery","addr":"80 Spring St, New York, NY 10012","lat":40.722693,"lon":-73.998435,"hours":"周一 07:00–19:00","openH":7.0,"closeH":19.0,"desc":"就在 MoMA Design Store 正对面！纽约老牌法式烘焙传奇，进门黄油香气扑面而来。","picks":["Almond Croissant（杏仁可颂）","Canelé（可露丽）与法式布里欧修"]},{"id":"glossier","cat":"nyc","tag":"顺路 · ⑧旁","name":"Glossier NYC 旗舰店","short":"Glossier","en":"Glossier SoHo","addr":"72 Spring St, New York, NY 10012","lat":40.722408,"lon":-73.997879,"hours":"周一 10:00–20:00","openH":10.0,"closeH":20.0,"desc":"就在 MoMA Design Store 往东几步！粉白纽约地铁瓷砖装潢少女心满满，非常适合买小巧可爱的润唇膏与美妆周边。","picks":["Balm Dotcom 多口味润唇膏","纽约限定钥匙扣与粉色拉链化妆包"]},{"id":"mure_spring","cat":"cute","tag":"备选收官 ②","name":"Mûre + Grand 可爱饰品店（Spring St）","short":"Mûre+Grand","en":"Mûre + Grand (SoHo)","addr":"155 Spring St, New York, NY 10012","lat":40.724635,"lon":-74.00149,"hours":"周一 09:00–21:00","openH":9.0,"closeH":21.0,"desc":"备选收官线第一站！纽约本土平价少女风饰品与可爱小礼物宝库（另在 170 Mulberry St 也有分店，离 Maman 仅 2 分钟）。","picks":["法式/可爱造型鲨鱼夹与发饰","串珠小零钱包、耳饰与纽约趣味袜子"]},{"id":"mcnally","cat":"cute","tag":"备选收官 ②","name":"McNally Jackson 独立书店（SoHo）","short":"McNally书店","en":"McNally Jackson Books SoHo","addr":"134 Prince St, New York, NY 10012","lat":40.725363,"lon":-74.000552,"hours":"周一 10:00–21:00","openH":10.0,"closeH":21.0,"desc":"备选收官线终点！纽约最受喜爱的独立书店，二楼设计/艺术书区极好逛，书店自家文创帆布袋、书签与小卡片非常有纽约纪念感。","picks":["设计/摄影/艺术独立杂志与画册","McNally Jackson 经典帆布袋与书签"]},{"id":"isshiki","cat":"cafe","tag":"顺路抹茶","name":"Isshiki Matcha 日式抹茶馆","short":"Isshiki抹茶","en":"Isshiki Matcha","addr":"183 Grand St, New York, NY 10013","lat":40.719281,"lon":-73.997695,"hours":"周一 08:00–18:00","openH":8.0,"closeH":18.0,"desc":"就在 Nolita 南端 Grand St，专注日本茶道级手刷抹茶与焙茶拿铁，口感醇厚不涩。","picks":["手刷 Ceremonial Matcha / 焙茶拿铁","日式风味小点心"]},{"id":"cafeintegral","cat":"cafe","tag":"顺路精品咖啡","name":"Café Integral 精品咖啡","short":"Integral","en":"Café Integral","addr":"149 Elizabeth St, New York, NY 10012","lat":40.720431,"lon":-73.99529,"hours":"周一 08:00–16:00（注意16:00关门）","openH":8.0,"closeH":16.0,"desc":"纽约本土起家的尼加拉瓜单一产地精品咖啡馆，安静温润、奶咖丝滑，非常受本地设计圈喜爱。","picks":["招牌 Dulce de Leche / 丝滑 Cortado","16:00 准时关门，想喝要趁早"]}],"subways":[{"id":"sub_bf","name":"Broadway-Lafayette 站","lines":"F / B / D / M","color":"#FF6319","lat":40.725297,"lon":-73.996204,"tip":"MoMA 出来步行至 47–50 St 搭 F 线直达，出站走 2 分钟即到 ① La Cabra！"},{"id":"sub_spring6","name":"Spring St 站","lines":"6 号线","color":"#00933C","lat":40.722301,"lon":-73.997141,"tip":"MoMA 步行至 51 St 搭 6 号线直达，出站就在 Mulberry/Spring 核心街区！"},{"id":"sub_canal","name":"Canal St 站","lines":"6 / N / Q / R / W","color":"#FCCC0A","lat":40.718803,"lon":-74.000193,"tip":"逛完 ⑫ Baggu 后步行 4 分钟即达，回中城或去布鲁克林超方便！"}],"mainPoly":[[40.72442,-73.99643],[40.72462,-73.99627],[40.72462,-73.99627],[40.72463,-73.99626],[40.72465,-73.99624],[40.72466,-73.99624],[40.72507,-73.99588],[40.72505,-73.99579],[40.725,-73.99555],[40.72499,-73.99552],[40.72496,-73.99543],[40.72494,-73.99536],[40.72493,-73.99532],[40.72492,-73.99528],[40.72483,-73.99505],[40.72483,-73.99503],[40.72481,-73.99498],[40.7248,-73.99494],[40.72478,-73.99492],[40.72458,-73.99432],[40.72455,-73.99424],[40.72453,-73.9942],[40.72452,-73.99418],[40.72431,-73.99359],[40.72402,-73.99371],[40.7231,-73.99407],[40.7228,-73.99419],[40.72275,-73.99421],[40.72269,-73.99423],[40.72256,-73.99428],[40.72269,-73.99423],[40.72296,-73.99486],[40.72298,-73.99493],[40.72301,-73.995],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.72221,-73.99624],[40.72203,-73.99631],[40.72201,-73.99624],[40.72199,-73.99619],[40.72263,-73.99593],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.7234,-73.99594],[40.7236,-73.99641],[40.72362,-73.99644],[40.72364,-73.9965],[40.72368,-73.9966],[40.72369,-73.99662],[40.72381,-73.99693],[40.72384,-73.99699],[40.72386,-73.99705],[40.72288,-73.99789],[40.72274,-73.99801],[40.7227,-73.99804],[40.72265,-73.99808],[40.72262,-73.99801],[40.7226,-73.99796],[40.7224,-73.9975],[40.72232,-73.99728],[40.72228,-73.99721],[40.72226,-73.99716],[40.72224,-73.99717],[40.72156,-73.99744],[40.72154,-73.99745],[40.72148,-73.99747],[40.7214,-73.9975],[40.72095,-73.99768],[40.72093,-73.99769],[40.72088,-73.99773],[40.72082,-73.99777],[40.72081,-73.99778],[40.7206,-73.99796],[40.72023,-73.99827],[40.71989,-73.99856],[40.72006,-73.99891],[40.72005,-73.99892],[40.72001,-73.99896],[40.71996,-73.99901],[40.71994,-73.99903],[40.71996,-73.99905],[40.72,-73.99914],[40.72002,-73.9992],[40.72003,-73.99921],[40.72035,-73.99986],[40.72037,-73.99992],[40.7204,-73.99998],[40.72017,-74.00017],[40.7204,-73.99998],[40.72072,-74.00062],[40.72079,-74.00071],[40.72085,-74.00078],[40.72118,-74.00143],[40.72121,-74.00149],[40.72124,-74.00155],[40.72155,-74.00219],[40.72147,-74.00226]],"altPoly":[[40.72288,-73.99789],[40.72274,-73.99801],[40.72302,-73.99868],[40.72307,-73.99877],[40.72312,-73.99887],[40.72345,-73.99952],[40.72347,-73.99957],[40.72351,-73.99964],[40.72382,-74.00028],[40.72384,-74.00033],[40.72388,-74.00039],[40.72419,-74.00104],[40.72422,-74.00109],[40.72425,-74.00115],[40.72457,-74.0018],[40.72472,-74.00167],[40.72569,-74.00085],[40.72549,-74.00044]],"totalDistM":2100,"totalWalkMin":28};
+const D = {"stops":[{"id":"moma","order":0,"group":"moma","cat":"museum","phase":"上午 · MoMA 2小时极速精华（10:30–12:30）","time":"10:30 – 12:30","stay":"120分钟","name":"MoMA 现代艺术博物馆","short":"MoMA","en":"The Museum of Modern Art","addr":"11 W 53rd St, New York, NY 10019","lat":40.761194,"lon":-73.977013,"hours":"周一 10:30–17:30（17:15开始清场）","openH":10.5,"closeH":17.5,"badge":"🏛️ 起点 · 必看","vibe":"先逛人最少的第一波！","desc":"建议 10:30 准时入馆直冲 5 层（1880s–1940s）：梵高《星月夜》、莫奈巨幅《睡莲》、毕加索《亚维农少女》、达利《记忆的永恒》、马蒂斯《舞》；再下 4 层看安迪·沃霍尔《金宝汤罐头》、波洛克滴画与草间弥生/当代精华，2 小时刚刚好！","picks":["5层必看：《星月夜》、莫奈《睡莲》、卢梭《沉睡的吉普赛人》","4层必看：沃霍尔《玛丽莲梦露》、波洛克《一号》","12:30 出来步行 5 分钟搭 F 线（47-50 St）至 Broadway-Lafayette，或 6 号线（51 St）至 Spring St（约 15 分钟）"],"walkFromPrev":null},{"id":"lacabra","order":1,"group":"main","cat":"cafe","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:00 – 13:20","stay":"20分钟","name":"La Cabra 咖啡烘焙","short":"La Cabra","en":"La Cabra (SoHo / Nolita)","addr":"284 Lafayette St, New York, NY 10012","lat":40.72435,"lon":-73.996281,"hours":"周一 07:00–20:00","openH":7.0,"closeH":20.0,"badge":"☕ 必吃豆蔻卷","vibe":"北欧极简木质风 · 浅烘天花板","desc":"从 Broadway-Lafayette 地铁站出站走 2 分钟即达！丹麦名店纽约分号，浅木空间极度契合日系极简审美。点一杯浅烘拿铁或手冲配温热的招牌豆蔻卷，正式开启 Nolita 下午茶逛街。","picks":["Cardamom Bun（豆蔻卷，外微酥内柔软香气绝佳）","北欧浅烘手冲 / 拿铁","精致极简包装的咖啡豆伴手礼"],"walkFromPrev":{"label":"地铁 F线 Broadway-Lafayette 站出站步行 2 分钟 (140m)"}},{"id":"loveadorned","order":2,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:25 – 13:35","stay":"10分钟","name":"Love Adorned 精致买手店","short":"Love Adorned","en":"Love Adorned","addr":"269 Elizabeth St, New York, NY 10012","lat":40.724061,"lon":-73.993873,"hours":"周一 12:00–19:00","openH":12.0,"closeH":19.0,"badge":"🎀 日系手作感","vibe":"东京代官山式策展美学","desc":"沿 Prince St 向东漫步 4 分钟拐入 Elizabeth St！整间店像一本立体的生活方式杂志，精选手工日系陶杯、天然线香、微缩精致首饰与极有品味的奇趣小礼物。","picks":["手工日系陶瓷花瓶与小茶杯","精致天然线香与黄铜香插","细腻小巧的细链与耳骨夹"],"walkFromPrev":{"dist_m":330,"dur_min":4}},{"id":"lelabo","order":3,"group":"main","cat":"nyc","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:35 – 13:45","stay":"10分钟","name":"Le Labo 纽约创始旗舰店","short":"Le Labo","en":"Le Labo (Original Nolita Lab)","addr":"233 Elizabeth St, New York, NY 10012","lat":40.723123,"lon":-73.994183,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 纽约诞生地","vibe":"2006年全球第一家门店","desc":"往南走 1 分钟就到！这里是 Le Labo 2006 年在纽约起家的传奇创始实验室，斑驳木柜与手写处方签质感满满，买香可现场定制印名字与纽约日期。","picks":["经典 Santal 33 / Thé Noir 29 / Another 13 试香","便携小支探索装与护手霜（好带不重）","定制名字 + New York 纪念标签"],"walkFromPrev":{"dist_m":107,"dur_min":1}},{"id":"kinto","order":4,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:45 – 14:00","stay":"15分钟","name":"KINTO Store New York","short":"KINTO","en":"KINTO Store New York","addr":"211 Elizabeth St, New York, NY 10012","lat":40.72258,"lon":-73.994388,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 日系必逛","vibe":"日本滋贺国民极简家居旗舰店","desc":"就在 Le Labo 往南半分钟！美国极少数独立实体旗舰店，全店陈列 KINTO 标志性的温润哑光陶瓷杯、双层耐热玻璃杯、手冲咖啡壶与低饱和度随行杯，触感与配色绝美。","picks":["Day Off / Travel Tumbler 低饱和色系保温杯","Kronos 双层耐热玻璃咖啡杯","温润釉色 Ceramic Lab 马克杯与小碟"],"walkFromPrev":{"dist_m":63,"dur_min":1}},{"id":"matchaful","order":5,"group":"main","cat":"cafe","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:05 – 14:15","stay":"10分钟","name":"Matchaful 宇治抹茶咖啡","short":"Matchaful","en":"Matchaful (Nolita)","addr":"217 Mulberry St, New York, NY 10012","lat":40.722241,"lon":-73.99636,"hours":"周一 08:30–18:00","openH":8.5,"closeH":18.0,"badge":"🍵 现打日本抹茶","vibe":"清爽单产地抹茶拿铁","desc":"从 KINTO 沿 Spring St 向西拐进 Mulberry St！先在清爽简约的 Matchaful 买一杯现打日本单产地抹茶拿铁（或抹茶曲奇）拿在手里喝，斜对面 224 号就是纽约潮牌地标 Aimé Leon Dore 可顺眼打卡。","picks":["Ceremonial Matcha Latte（可选燕麦奶微甜）","抹茶或黑芝麻软曲奇","顺路打卡斜对面 Aimé Leon Dore（224 Mulberry St）橱窗"],"walkFromPrev":{"dist_m":297,"dur_min":4}},{"id":"goods234","order":6,"group":"main","cat":"cute","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:15 – 14:40","stay":"25分钟","name":"Goods for the Study 文具圣地","short":"Goods文具","en":"Goods for the Study (234 & 236 Mulberry)","addr":"234 & 236 Mulberry St, New York, NY 10012","lat":40.722593,"lon":-73.995768,"hours":"周一 12:00–20:00","openH":12.0,"closeH":20.0,"badge":"🎀 文创天花板","vibe":"两间相邻书房级文具天堂","desc":"本行程文创最高潮！由纽约传奇书店 McNally Jackson 打造，记得<strong>两间门面都要进</strong>：236 号是整面复古药柜式试笔墙，集齐大量超细日系水笔（Pilot/Pentel）、钢笔与黄铜尺；234 号满屋手账本、日系和纸、精美贺卡与桌面收纳。","picks":["236号：整面试笔墙挑顺手日系细笔、黄铜夹子与迷你削笔刀","234号：精致手账本、设计感纽约明信片/贺卡、可爱桌面托盘","店里自制文创帆布袋质感超好"],"walkFromPrev":{"dist_m":106,"dur_min":1}},{"id":"dsdurga","order":7,"group":"main","cat":"nyc","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:40 – 14:50","stay":"10分钟","name":"D.S. & Durga 纽约独立香氛","short":"D.S.&Durga","en":"D.S. & Durga","addr":"255 Mulberry St, New York, NY 10012","lat":40.723275,"lon":-73.996038,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 布鲁克林原生","vibe":"音乐与文学感纽约小众香","desc":"就在 Goods for the Study 往北走 1 分钟！建筑师与音乐人夫妇在布鲁克林创立的纽约宝藏香氛，每一瓶都配有一段故事与专属歌单，店面极富现代建筑美感。","picks":["Debaser（无花果木质）、Radio Bombay、I Don't Know What 叠喷香","纽约主题香薰蜡烛（如 Breakfast Leipzig / Concrete After Lightning）","高颜值车载/衣橱香片（平价好带伴手礼！）"],"walkFromPrev":{"dist_m":104,"dur_min":1}},{"id":"momastore","order":8,"group":"main","cat":"cute","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"14:55 – 15:15","stay":"20分钟","name":"MoMA Design Store SoHo 旗舰店","short":"MoMA商店","en":"MoMA Design Store SoHo","addr":"81 Spring St, New York, NY 10012","lat":40.722922,"lon":-73.997979,"hours":"周一 10:00–19:00","openH":10.0,"closeH":19.0,"badge":"🎀 必逛旗舰店","vibe":"日系设计师与现代文创大本营","desc":"向西走 3 分钟即到 Spring St！比上午 MoMA 博物馆内商店面积更大、陈列更爽，大量日本当代艺术衍生品（草间弥生、奈良美智）、精巧日系设计文具与趣味居家小物。<strong>正对面 80 号是 Balthazar Bakery，斜对面 72 号是粉嫩 Glossier 旗舰店！</strong>","picks":["草间弥生 / 奈良美智 / MoMA 联名创意小物与袜子/环保袋","精巧桌面灯具、极简文具与艺术画册","顺路对面 Balthazar 带个杏仁可颂，或逛 72号 Glossier 买可爱润唇膏挂件"],"walkFromPrev":{"dist_m":236,"dur_min":3}},{"id":"catbird","order":9,"group":"main","cat":"nyc","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:20 – 15:35","stay":"15分钟","name":"Catbird 极细金饰旗舰店","short":"Catbird","en":"Catbird (SoHo)","addr":"253 Centre St, New York, NY 10013","lat":40.720656,"lon":-73.99808,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 亚洲精致必爱","vibe":"纽约本土纤细少女感 14K 金饰","desc":"向南漫步 4 分钟到 Centre St！布鲁克林起家的纽约现象级轻奢珠宝，以“纤细如发丝却闪亮”的 14K 金细戒、超萌微雕吊坠（蝴蝶结、天鹅、小花、常有 Miffy/联名款）闻名，完全长在亚洲精致审美点上。","picks":["Threadbare / Sweet Nothing 经典极细 14K 金戒（可叠戴）","迷你金吊坠（蝴蝶结、小书、纽约苹果等）","招牌免摘焊接手链（Forever Bracelet，视现场排队情况）"],"walkFromPrev":{"dist_m":317,"dur_min":4}},{"id":"maman","order":10,"group":"main","cat":"cafe","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:35 – 15:45","stay":"10分钟","name":"Maman 青花瓷风烘焙咖啡","short":"Maman","en":"Maman (Centre St)","addr":"239 Centre St, New York, NY 10013","lat":40.72029,"lon":-73.998397,"hours":"周一 07:30–18:00","openH":7.5,"closeH":18.0,"badge":"🍪 网红曲奇&陶瓷","vibe":"法式蓝白青花瓷优雅氛围","desc":"就在 Catbird 隔壁 49 米！蓝白青花纹外带杯、干花与原木柜台极度上镜，她家的核桃黑巧曲奇被奥普拉评为“最爱清单”，顺便可以看看店里卖的可爱兔兔/青花陶瓷杯。","picks":["Nutty Chocolate Chip Cookie（招牌夏威夷果核桃黑巧曲奇，必试！）","开心果可颂 / 薰衣草热巧","周边蓝白纹马克杯"],"walkFromPrev":{"dist_m":49,"dur_min":1}},{"id":"pearlriver","order":11,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"15:48 – 16:00","stay":"12分钟","name":"Pearl River Mart 亚裔设计百货","short":"Pearl River","en":"Pearl River Mart","addr":"452 Broadway, New York, NY 10013","lat":40.720273,"lon":-74.000386,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 纽约亚裔文创","vibe":"可爱亚洲陶瓷 × 纽约亚裔插画","desc":"向西 3 分钟到 Broadway！纽约开了半个世纪的传奇亚裔设计百货，汇集超多日系/中式可爱碗碟、小巧筷架、招财猫，以及纽约本地亚裔独立插画师设计的趣味贴纸、帆布袋与挂件。","picks":["可爱日系柴犬/猫咪小酱料碟与筷架","纽约亚裔设计师文创明信片、冰箱贴与帆布袋","有趣的小包装亚洲零食"],"walkFromPrev":{"dist_m":223,"dur_min":3}},{"id":"baggu","order":12,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"16:04 – 16:20","stay":"16分钟","name":"Baggu SoHo 旗舰店","short":"BAGGU","en":"BAGGU SoHo","addr":"91 Grand St, New York, NY 10013","lat":40.721414,"lon":-74.002159,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 可爱实用收官","vibe":"蝴蝶结/格纹/联名尼龙包天堂","desc":"轻松收官站！整面墙彩虹般排列的环保折叠袋、爆火尼龙月牙斜挎包、蓬松电脑包与超可爱迷你包挂件（经常有 Miffy、Hello Kitty/Sanrio、小蝴蝶结等日系可爱合作款），逛完 16:20 正好亮起圣诞街头夜灯，附近 Canal St 地铁站四通八达！","picks":["Medium / Small Nylon Crescent Bag（轻便能装的月牙包）","可爱印花 Puffy 眼镜袋 / 电脑包 / 迷你包挂件","折叠环保袋（自用或送朋友绝佳）"],"walkFromPrev":{"dist_m":269,"dur_min":4}},{"id":"even_hotel","order":13,"group":"train","cat":"hotel","phase":"阶段五 · 回酒店取行李 & 坐 Amtrak 197 赴华盛顿（16:20–21:40）","time":"17:30 出发","stay":"步行4分","name":"EVEN Hotel 取行李出发","short":"EVEN酒店","en":"EVEN Hotel New York - Times Square South by IHG","addr":"321 W 35th St, New York, NY 10001","lat":40.75348,"lon":-73.99388,"hours":"距 Moynihan 首选入口仅 319 米","openH":0,"closeH":24,"badge":"🏨 距站仅4分钟","vibe":"全程平地无台阶 · 拖行李极顺","desc":"逛完 Nolita 从 Spring St 搭 <strong>E/C 线（蓝线）4 站</strong>至 34 St–Penn Station，走 <strong>35th St & 8th Ave 出口</strong>步行 69 米（1分钟）即回酒店取行李！建议 <strong>17:30</strong> 从酒店出发去火车站，从容买晚餐+进持票候车区休息。","picks":["出门左转（向东）走 87 米到 8th Ave 路口","右转（向南）沿 8th Ave 西侧人行道直走 2 个街区过 34街、33街","全程仅 319 米（4分钟），宽阔平地无台阶，无需打车！"],"walkFromPrev":{"label":"🚇 Nolita(Spring St) 乘 E/C 线 4 站至 35街出口走 69m (1分)"}},{"id":"moynihan_gate","order":14,"group":"train","cat":"train","phase":"阶段五 · 回酒店取行李 & 坐 Amtrak 197 赴华盛顿（16:20–21:40）","time":"17:35 进站","stay":"平层直进","name":"Moynihan 首选入口（8th Ave & 33rd St）","short":"★首选门(8大道33街)","en":"Moynihan Train Hall (8th Ave & W 33rd St Entrance)","addr":"8th Ave & W 33rd St (SW Corner), New York, NY 10001","lat":40.75137,"lon":-73.99447,"hours":"每日 05:00–01:00 开放（无障碍自动门）","openH":5.0,"closeH":25.0,"badge":"★ 最短最优入口","vibe":"平层直入玻璃穹顶大厅 · 抬头见《Go》","desc":"过完 W 33rd St 斑马线往前几步右手边即达！这是距 EVEN Hotel <strong>最近（319m）且最省力</strong>的进站口：<strong>平层直接步入 Level 0 宏伟玻璃穹顶主厅</strong>，无需绕去 31 街吹冷风；进门抬头就是著名的 Kehinde Wiley 彩绘玻璃天花《Go》！","picks":["注意别误下街边通往地铁的户外楼梯，直接推玻璃大门平层进入主厅","进门向右（北西角）是 Moynihan Food Hall 美食广场，可买热餐带上车","进门直行向西即达大屏正下方与 Amtrak 持票候车区（需亮电子票）"],"walkFromPrev":{"dist_m":319,"dur_min":4}},{"id":"amtrak_197","order":15,"group":"train","cat":"train","phase":"阶段五 · 回酒店取行李 & 坐 Amtrak 197 赴华盛顿（16:20–21:40）","time":"18:09 – 21:26","stay":"3小时17分","name":"Amtrak 197 次登车（纽约 NYP → 华盛顿 WAS）","short":"🚄197次候车/站台","en":"Amtrak Moynihan Train Hall Main Concourse","addr":"421 8th Ave (Main Concourse, Tracks 5-16), New York, NY 10001","lat":40.75124,"lon":-73.99574,"hours":"18:09 纽约始发 → 21:26 抵华盛顿（全程 3h17m）","openH":5.0,"closeH":25.0,"badge":"🚄 197次 · 纽约始发","vibe":"开前15分公布站台 · 始发全空车厢","desc":"<strong>Amtrak Northeast Regional 197</strong> 为<strong>纽约始发、华盛顿终点</strong>！主厅中央无椅子，先凭车票进西侧 <strong>Ticketed Waiting Room</strong> 坐等充电；<strong>约 17:54–17:57</strong> 大屏与 App 同步公布站台（通常在 <strong>Tracks 5–16</strong>），沿主厅东侧找到对应站台号的<strong>无障碍直梯或扶梯下 1 层</strong>即可登车！","picks":["大行李箱强烈推荐走站台口旁的「直梯（Elevator）」，5/6 至 17/18 每组站台皆配独立直梯","想零排队抢座：往南走 50 米找 Red Cap 小红帽（免费服务，习惯给 $3–$5/件小费）走电梯提前 5 分钟先上车","始发空车自由选座！喜静找 Quiet Car（静音车厢），中段有 Café Car 餐车；21:26 抵华盛顿 Union Station 后打 Uber 10 分钟抵 Hilton"],"walkFromPrev":{"label":"🏛️ 进门后全在 Level 0 室内暖气步行 60m → 下 1 层站台"}}],"bonus":[{"id":"ald","cat":"nyc","tag":"顺路 · ⑤旁","name":"Aimé Leon Dore 旗舰店","short":"ALD","en":"Aimé Leon Dore","addr":"224 Mulberry St, New York, NY 10012","lat":40.722327,"lon":-73.995865,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"desc":"就在 Matchaful 斜对面！纽约最红的复古绅士街头生活方式地标，门口有 Café Leon Dore 外带咖啡窗口，空间质感一流。","picks":["复古棒球帽与针织单品","门口希腊冰咖啡 Freddo Espresso"]},{"id":"balthazar","cat":"cafe","tag":"顺路 · ⑧对面","name":"Balthazar Bakery 法式面包房","short":"Balthazar","en":"Balthazar Bakery","addr":"80 Spring St, New York, NY 10012","lat":40.722693,"lon":-73.998435,"hours":"周一 07:00–19:00","openH":7.0,"closeH":19.0,"desc":"就在 MoMA Design Store 正对面！纽约老牌法式烘焙传奇，进门黄油香气扑面而来。","picks":["Almond Croissant（杏仁可颂）","Canelé（可露丽）与法式布里欧修"]},{"id":"glossier","cat":"nyc","tag":"顺路 · ⑧旁","name":"Glossier NYC 旗舰店","short":"Glossier","en":"Glossier SoHo","addr":"72 Spring St, New York, NY 10012","lat":40.722408,"lon":-73.997879,"hours":"周一 10:00–20:00","openH":10.0,"closeH":20.0,"desc":"就在 MoMA Design Store 往东几步！粉白纽约地铁瓷砖装潢少女心满满，非常适合买小巧可爱的润唇膏与美妆周边。","picks":["Balm Dotcom 多口味润唇膏","纽约限定钥匙扣与粉色拉链化妆包"]},{"id":"mure_spring","cat":"cute","tag":"备选收官 ②","name":"Mûre + Grand 可爱饰品店（Spring St）","short":"Mûre+Grand","en":"Mûre + Grand (SoHo)","addr":"155 Spring St, New York, NY 10012","lat":40.724635,"lon":-74.00149,"hours":"周一 09:00–21:00","openH":9.0,"closeH":21.0,"desc":"备选收官线第一站！纽约本土平价少女风饰品与可爱小礼物宝库（另在 170 Mulberry St 也有分店，离 Maman 仅 2 分钟）。","picks":["法式/可爱造型鲨鱼夹与发饰","串珠小零钱包、耳饰与纽约趣味袜子"]},{"id":"mcnally","cat":"cute","tag":"备选收官 ②","name":"McNally Jackson 独立书店（SoHo）","short":"McNally书店","en":"McNally Jackson Books SoHo","addr":"134 Prince St, New York, NY 10012","lat":40.725363,"lon":-74.000552,"hours":"周一 10:00–21:00","openH":10.0,"closeH":21.0,"desc":"备选收官线终点！纽约最受喜爱的独立书店，二楼设计/艺术书区极好逛，书店自家文创帆布袋、书签与小卡片非常有纽约纪念感。","picks":["设计/摄影/艺术独立杂志与画册","McNally Jackson 经典帆布袋与书签"]},{"id":"isshiki","cat":"cafe","tag":"顺路抹茶","name":"Isshiki Matcha 日式抹茶馆","short":"Isshiki抹茶","en":"Isshiki Matcha","addr":"183 Grand St, New York, NY 10013","lat":40.719281,"lon":-73.997695,"hours":"周一 08:00–18:00","openH":8.0,"closeH":18.0,"desc":"就在 Nolita 南端 Grand St，专注日本茶道级手刷抹茶与焙茶拿铁，口感醇厚不涩。","picks":["手刷 Ceremonial Matcha / 焙茶拿铁","日式风味小点心"]},{"id":"cafeintegral","cat":"cafe","tag":"顺路精品咖啡","name":"Café Integral 精品咖啡","short":"Integral","en":"Café Integral","addr":"149 Elizabeth St, New York, NY 10012","lat":40.720431,"lon":-73.99529,"hours":"周一 08:00–16:00（注意16:00关门）","openH":8.0,"closeH":16.0,"desc":"纽约本土起家的尼加拉瓜单一产地精品咖啡馆，安静温润、奶咖丝滑，非常受本地设计圈喜爱。","picks":["招牌 Dulce de Leche / 丝滑 Cortado","16:00 准时关门，想喝要趁早"]},{"id":"moy_33_mid","group":"train","cat":"train","tag":"备选入口 B · 416m","name":"Moynihan 33街中段门（Food Hall 直达）","short":"33街美食门","en":"Moynihan Train Hall 33rd St Midblock Entrance","addr":"350 W 33rd St, New York, NY 10001","lat":40.75197,"lon":-73.99555,"hours":"每日 05:00–01:00","openH":5.0,"closeH":25.0,"desc":"从 EVEN Hotel 走来 416 米（约 5.5 分钟），比 8th & 33rd 主门多拐 90 米。一进门就是 Moynihan Food Hall 美食大厅与 Uber 落客区。","picks":["想第一时间冲进 Food Hall 买 Alidoro 三明治、H&H Bagels 或 Blue Bottle 可走此门"]},{"id":"moy_31_8","group":"train","cat":"train","tag":"备选入口 C · 409m","name":"Moynihan 8大道31街门（Red Cap/托运侧）","short":"31街RedCap门","en":"Moynihan Train Hall 8th Ave & 31st St Entrance","addr":"8th Ave & W 31st St, New York, NY 10001","lat":40.75064,"lon":-73.99499,"hours":"每日 05:00–01:00","openH":5.0,"closeH":25.0,"desc":"沿 8th Ave 多走 1 个街区（总计 409 米 / 5.5 分钟），门口正对出租车落客区与 Amtrak 托运/Red Cap 区域。但冬天其实从 33 街主门进室内暖气再向南走 1 分钟就到，更舒服！","picks":["进门抬头可见雕塑《The Hive》，紧邻 Magnolia Bakery 与 Metropolitan Lounge 入口"]}],"subways":[{"id":"sub_bf","name":"Broadway-Lafayette 站","lines":"F / B / D / M","color":"#FF6319","lat":40.725297,"lon":-73.996204,"tip":"MoMA 出来步行至 47–50 St 搭 F 线直达，出站走 2 分钟即到 ① La Cabra！"},{"id":"sub_spring6","name":"Spring St 站","lines":"6 号线","color":"#00933C","lat":40.722301,"lon":-73.997141,"tip":"MoMA 步行至 51 St 搭 6 号线直达，出站就在 Mulberry/Spring 核心街区！"},{"id":"sub_canal","name":"Canal St 站","lines":"6 / N / Q / R / W","color":"#FCCC0A","lat":40.718803,"lon":-74.000193,"tip":"逛完 ⑫ Baggu 后步行 4 分钟即达，回中城或去布鲁克林超方便！"},{"id":"sub_35_8","name":"34 St–Penn Station (35街出口)","lines":"E / C / A 线","color":"#0039A6","lat":40.75306,"lon":-73.99325,"tip":"从 Nolita 的 Spring St 坐 Uptown E/C 线 4 站（约9分钟）直达！选 35th St & 8th Ave 出口，向西步行 69 米（1分钟）即达 EVEN Hotel！"}],"mainPoly":[[40.72442,-73.99643],[40.72462,-73.99627],[40.72462,-73.99627],[40.72463,-73.99626],[40.72465,-73.99624],[40.72466,-73.99624],[40.72507,-73.99588],[40.72505,-73.99579],[40.725,-73.99555],[40.72499,-73.99552],[40.72496,-73.99543],[40.72494,-73.99536],[40.72493,-73.99532],[40.72492,-73.99528],[40.72483,-73.99505],[40.72483,-73.99503],[40.72481,-73.99498],[40.7248,-73.99494],[40.72478,-73.99492],[40.72458,-73.99432],[40.72455,-73.99424],[40.72453,-73.9942],[40.72452,-73.99418],[40.72431,-73.99359],[40.72402,-73.99371],[40.7231,-73.99407],[40.7228,-73.99419],[40.72275,-73.99421],[40.72269,-73.99423],[40.72256,-73.99428],[40.72269,-73.99423],[40.72296,-73.99486],[40.72298,-73.99493],[40.72301,-73.995],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.72221,-73.99624],[40.72203,-73.99631],[40.72201,-73.99624],[40.72199,-73.99619],[40.72263,-73.99593],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.7234,-73.99594],[40.7236,-73.99641],[40.72362,-73.99644],[40.72364,-73.9965],[40.72368,-73.9966],[40.72369,-73.99662],[40.72381,-73.99693],[40.72384,-73.99699],[40.72386,-73.99705],[40.72288,-73.99789],[40.72274,-73.99801],[40.7227,-73.99804],[40.72265,-73.99808],[40.72262,-73.99801],[40.7226,-73.99796],[40.7224,-73.9975],[40.72232,-73.99728],[40.72228,-73.99721],[40.72226,-73.99716],[40.72224,-73.99717],[40.72156,-73.99744],[40.72154,-73.99745],[40.72148,-73.99747],[40.7214,-73.9975],[40.72095,-73.99768],[40.72093,-73.99769],[40.72088,-73.99773],[40.72082,-73.99777],[40.72081,-73.99778],[40.7206,-73.99796],[40.72023,-73.99827],[40.71989,-73.99856],[40.72006,-73.99891],[40.72005,-73.99892],[40.72001,-73.99896],[40.71996,-73.99901],[40.71994,-73.99903],[40.71996,-73.99905],[40.72,-73.99914],[40.72002,-73.9992],[40.72003,-73.99921],[40.72035,-73.99986],[40.72037,-73.99992],[40.7204,-73.99998],[40.72017,-74.00017],[40.7204,-73.99998],[40.72072,-74.00062],[40.72079,-74.00071],[40.72085,-74.00078],[40.72118,-74.00143],[40.72121,-74.00149],[40.72124,-74.00155],[40.72155,-74.00219],[40.72147,-74.00226]],"altPoly":[[40.72288,-73.99789],[40.72274,-73.99801],[40.72302,-73.99868],[40.72307,-73.99877],[40.72312,-73.99887],[40.72345,-73.99952],[40.72347,-73.99957],[40.72351,-73.99964],[40.72382,-74.00028],[40.72384,-74.00033],[40.72388,-74.00039],[40.72419,-74.00104],[40.72422,-74.00109],[40.72425,-74.00115],[40.72457,-74.0018],[40.72472,-74.00167],[40.72569,-74.00085],[40.72549,-74.00044]],"totalDistM":2100,"totalWalkMin":28,"trainWalkPoly":[[40.75336,-73.99397],[40.75298,-73.99307],[40.75292,-73.99312],[40.75286,-73.99315],[40.75236,-73.99352],[40.75236,-73.99353],[40.75235,-73.99354],[40.75232,-73.99356],[40.75226,-73.99361],[40.75219,-73.99366],[40.75217,-73.99367],[40.75216,-73.99367],[40.75215,-73.99367],[40.75164,-73.99404],[40.75163,-73.99404],[40.75159,-73.99408],[40.75155,-73.99411],[40.75152,-73.99413],[40.75149,-73.99415],[40.75137,-73.99425],[40.75129,-73.9943],[40.75132,-73.99435],[40.75137,-73.99447]],"subwayWalkPoly":[[40.75306,-73.99325],[40.75336,-73.99397]],"trainAlt31Poly":[[40.75336,-73.99397],[40.75298,-73.99307],[40.75292,-73.99312],[40.75286,-73.99315],[40.75236,-73.99352],[40.75236,-73.99353],[40.75235,-73.99354],[40.75232,-73.99356],[40.75226,-73.99361],[40.75219,-73.99366],[40.75217,-73.99367],[40.75216,-73.99367],[40.75215,-73.99367],[40.75164,-73.99404],[40.75163,-73.99404],[40.75159,-73.99408],[40.75155,-73.99411],[40.75152,-73.99413],[40.75149,-73.99415],[40.75137,-73.99425],[40.75129,-73.9943],[40.75097,-73.99454],[40.75094,-73.99456],[40.75065,-73.99478],[40.75057,-73.99483],[40.75064,-73.99499]]};
 
 const STATE = {
   tab: 'map',
@@ -474,6 +522,11 @@ L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution(
 const mainCasing = L.polyline(D.mainPoly, { color: '#FFFFFF', weight: 7.5, opacity: 0.92, lineJoin: 'round' }).addTo(map);
 const mainLine = L.polyline(D.mainPoly, { color: '#C82353', weight: 4.2, opacity: 0.92, lineJoin: 'round' }).addTo(map);
 const altLine = L.polyline(D.altPoly, { color: '#6D28D9', weight: 3.6, dashArray: '7 7', opacity: 0.9 });
+// Hotel -> Moynihan Train Hall walking route (319m, 4 min flat!)
+L.polyline(D.trainWalkPoly, { color: '#FFFFFF', weight: 8, opacity: 0.94, lineJoin: 'round' }).addTo(map);
+L.polyline(D.trainWalkPoly, { color: '#1D4ED8', weight: 4.5, opacity: 0.95, lineJoin: 'round' }).addTo(map);
+L.polyline(D.subwayWalkPoly, { color: '#0F766E', weight: 3.4, dashArray: '5 5', opacity: 0.9 }).addTo(map);
+L.polyline(D.trainAlt31Poly, { color: '#64748B', weight: 2.5, dashArray: '4 6', opacity: 0.65 }).addTo(map);
 
 // Subway markers
 const subwayLayer = L.layerGroup().addTo(map);
@@ -491,15 +544,21 @@ D.subways.forEach(s => {
 const stopMarkers = {};
 const bonusLayer = L.layerGroup().addTo(map);
 
+const TRAIN_LBL_POS = { even_hotel: 'pos-top', moynihan_gate: 'pos-right', amtrak_197: 'pos-left' };
 function makeStopIcon(st, isActive) {
   const done = STATE.done.has(st.id);
-  const label = st.order === 0 ? '🏛️' : (done ? '✓' : st.order);
+  let label = done ? '✓' : st.order;
+  if (st.order === 0) label = '🏛️';
+  else if (st.id === 'even_hotel') label = '🏨';
+  else if (st.id === 'moynihan_gate') label = '★';
+  else if (st.id === 'amtrak_197') label = '🚄';
   const shortName = st.short || st.name;
+  const posCls = TRAIN_LBL_POS[st.id] ? ' ' + TRAIN_LBL_POS[st.id] : '';
   return L.divIcon({
     className: '',
     html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
       <div class="pin-num cat-${st.cat}${done ? ' done' : ''}${isActive ? ' active' : ''}">${label}</div>
-      <div class="pin-label">${shortName}</div>
+      <div class="pin-label${posCls}">${shortName}</div>
     </div>`,
     iconSize: [32, 32], iconAnchor: [16, 16]
   });
@@ -510,7 +569,7 @@ function renderMarkers() {
   bonusLayer.clearLayers();
 
   D.stops.forEach(st => {
-    if (STATE.cat !== 'all' && st.cat !== STATE.cat && st.order !== 0) return;
+    if (STATE.cat !== 'all' && st.cat !== STATE.cat && st.order !== 0 && st.group !== 'train') return;
     const isActive = STATE.activeId === st.id;
     const m = L.marker([st.lat, st.lon], { icon: makeStopIcon(st, isActive), zIndexOffset: isActive ? 900 : (100 - st.order) }).addTo(map);
     m.on('click', () => focusStop(st.id, true));
@@ -519,7 +578,7 @@ function renderMarkers() {
 
   D.bonus.forEach(b => {
     if (STATE.cat !== 'all' && b.cat !== STATE.cat) return;
-    const emoji = b.cat === 'cafe' ? '☕' : (b.cat === 'cute' ? '🎀' : '💎');
+    const emoji = b.cat === 'cafe' ? '☕' : (b.cat === 'cute' ? '🎀' : (b.cat === 'train' ? '🚪' : '💎'));
     const icon = L.divIcon({
       className: '',
       html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
@@ -536,7 +595,8 @@ function renderMarkers() {
 function fitNolita() {
   STATE.showMoMA = false;
   document.getElementById('scopeToggle').classList.remove('active');
-  const pts = D.stops.filter(s => s.order > 0).map(s => [s.lat, s.lon]);
+  document.getElementById('trainScopeBtn').classList.remove('train-on');
+  const pts = D.stops.filter(s => s.group === 'main').map(s => [s.lat, s.lon]);
   if (STATE.showAlt) D.altPoly.forEach(p => pts.push(p));
   map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 48], paddingBottomRight: [24, 175] });
 }
@@ -548,12 +608,35 @@ function fitAllWithMoMA() {
   map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [26, 48], paddingBottomRight: [26, 175] });
 }
 
+
+function fitTrain() {
+  STATE.showMoMA = false;
+  document.getElementById('scopeToggle').classList.remove('active');
+  document.querySelectorAll('#mapFilterBar .chip[data-cat]').forEach(x => x.classList.remove('active'));
+  document.getElementById('trainScopeBtn').classList.add('train-on');
+  const pts = [
+    ...D.stops.filter(s => s.group === 'train').map(s => [s.lat, s.lon]),
+    ...D.bonus.filter(b => b.group === 'train').map(b => [b.lat, b.lon]),
+    [40.75306, -73.99325]
+  ];
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 56], paddingBottomRight: [30, 185] });
+  STATE.activeId = 'even_hotel';
+  renderMarkers();
+  rail.querySelectorAll('.stop-card').forEach(el => el.classList.toggle('active', el.dataset.id === 'even_hotel'));
+  const card = rail.querySelector('.stop-card[data-id="even_hotel"]');
+  if (card) {
+    suppressScrollSync = true;
+    rail.scrollLeft = Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2);
+    setTimeout(() => { suppressScrollSync = false; }, 300);
+  }
+}
+
 // ==================== SWIPEABLE BOTTOM RAIL ====================
 const rail = document.getElementById('stopRail');
 let suppressScrollSync = false;
 
 function renderRail() {
-  const list = D.stops.filter(st => STATE.cat === 'all' || st.cat === STATE.cat || st.order === 0);
+  const list = D.stops.filter(st => STATE.cat === 'all' || st.cat === STATE.cat || st.order === 0 || st.group === 'train');
   rail.innerHTML = '';
   list.forEach(st => {
     const ob = openBadge(st);
@@ -569,7 +652,7 @@ function renderRail() {
     card.innerHTML = `
       <div class="sc-top">
         <div class="sc-badges">
-          <span class="num-pill cat-${st.cat}">${st.order === 0 ? '上午起点' : '第 ' + st.order + ' 站'} · ${st.time}</span>
+          <span class="num-pill cat-${st.cat}">${st.order === 0 ? '上午起点' : (st.group === 'train' ? (st.id === 'even_hotel' ? '🏨 酒店出发' : (st.id === 'moynihan_gate' ? '★ 最佳进站口' : '🚄 197次登车')) : '第 ' + st.order + ' 站')} · ${st.time}</span>
           <span class="open-pill ${ob.cls}">${ob.text}</span>
           ${uDist ? `<span style="font-size:10.5px;font-weight:700;color:#0284C7;">${uDist}</span>` : ''}
         </div>
@@ -580,7 +663,7 @@ function renderRail() {
       <div class="sc-picks">必看/必买：${st.picks[0]}</div>
       <div class="sc-actions">
         <button class="btn-sm pri" onclick="openStopById('${st.id}')">详介 & 清单</button>
-        <a class="btn-sm nav" href="${appleMapsUrl(st)}" target="_blank" rel="noopener">🧭 导航</a>
+        <a class="btn-sm nav" href="${googleMapsUrl(st)}" target="_blank" rel="noopener">🗺️ Google坐标</a>
         <button class="btn-sm${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓ 已逛' : '☆ 打卡'}</button>
       </div>`;
     rail.appendChild(card);
@@ -613,8 +696,8 @@ function focusStop(id, scrollCard = true) {
   rail.querySelectorAll('.stop-card').forEach(el => el.classList.toggle('active', el.dataset.id === id));
 
   // Pan map slightly south so marker sits nicely above bottom card rail
-  const zoom = st.order === 0 ? 15 : 17;
-  map.setView([st.lat - (st.order === 0 ? 0.0025 : 0.00075), st.lon], zoom, { animate: true });
+  const zoom = st.order === 0 ? 15 : (st.group === 'train' ? 17 : 17);
+  map.setView([st.lat - (st.order === 0 ? 0.0025 : 0.00068), st.lon], zoom, { animate: true });
 
   if (scrollCard) {
     const card = rail.querySelector(`.stop-card[data-id="${id}"]`);
@@ -646,7 +729,7 @@ function openDetail(item, isBonus) {
 
   document.getElementById('sheetHead').innerHTML = `
     <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-      <span class="num-pill cat-${item.cat}">${isBonus ? item.tag : (item.order === 0 ? '上午起点' : '第 ' + item.order + ' 站')}</span>
+      <span class="num-pill cat-${item.cat}">${isBonus ? item.tag : (item.order === 0 ? '上午起点' : (item.group === 'train' ? '🚄 赴华盛顿段' : '第 ' + item.order + ' 站'))}</span>
       <span class="open-pill ${ob.cls}">${ob.text}</span>
       ${item.time ? `<span style="font-size:11px;color:var(--rose);font-weight:700;">${item.time}</span>` : ''}
       ${uDist ? `<span style="font-size:11px;color:#0284C7;font-weight:700;">${uDist}</span>` : ''}
@@ -735,13 +818,14 @@ gpsBtn.onclick = () => {
 function renderPlan() {
   const c = document.getElementById('planContainer');
   let html = `<div class="hero">
-    <h2>🛍️ 12月21日（周一）MoMA + Nolita 全天实操路线</h2>
+    <h2>🛍️ 12月21日（周一）MoMA + Nolita + 197次赴华盛顿</h2>
     <p>先趁 10:30 开门第一波轻装看 2 小时 MoMA，下午 13:00–16:15 沿「日系精致器物 → 文创手账 → 纽约极细金饰 → 可爱实用小物」单向漫步 Nolita，零折返、全员周一营业！</p>
     <div class="hero-tags">
       <span class="htag">🏛️ MoMA 10:30–12:30</span>
       <span class="htag">🚇 地铁直达 15分钟</span>
       <span class="htag">🚶 Nolita 步行仅 2.1km</span>
       <span class="htag">🎀 偏爱日系/精致可爱</span>
+      <span class="htag">🚄 18:09 Amtrak 197 赴华盛顿</span>
     </div>
   </div>`;
 
@@ -781,6 +865,8 @@ function renderPlan() {
     html += `</div>`;
   });
 
+  html += `<div class="phase-card" style="padding:11px 13px;background:#EFF6FF;border-color:#BFDBFE;"><div style="font-size:13.5px;font-weight:800;color:#1E3A8A;margin-bottom:4px;">🚄 傍晚乘车全攻略 & Moynihan 站内平面图</div><div style="font-size:12px;color:#1E40AF;margin-bottom:8px;">已为您整合 Amtrak 197 完整 8 站时刻表、EVEN Hotel 步行 4 分钟进站路线与站内各站台电梯方位图。</div><div class="tl-btns"><button class="mini-btn rose" onclick="switchTab('train')">🚄 打开 197 次坐车专页</button><button class="mini-btn blue" onclick="jumpTrainMap()">📍 地图看酒店→车站线</button></div></div>`;
+
   html += `<div class="tip-box">
     <h4>✨ 备选收官方案（如果更想逛少女发饰 & 独立书店）</h4>
     <p>逛完第 ⑧ 站 <strong>MoMA Design Store（81 Spring St）</strong> 后，不往南去 Baggu，改为直接沿 Spring St 向西走 3 分钟逛 <strong>Mûre + Grand（155 Spring St）</strong> 挑可爱鲨鱼夹/串珠包，再拐去 <strong>McNally Jackson SoHo（134 Prince St）</strong> 逛独立书店收尾！（可在地图页点亮「✨ 备选书店收官线」查看紫色虚线）</p>
@@ -802,8 +888,8 @@ window.jumpToMap = function(id) {
 function renderShops() {
   const c = document.getElementById('shopsContainer');
   const all = [
-    ...D.stops.map(s => ({ ...s, isBonus: false })),
-    ...D.bonus.map(b => ({ ...b, isBonus: true }))
+    ...D.stops.filter(s => s.group !== 'train').map(s => ({ ...s, isBonus: false })),
+    ...D.bonus.filter(b => b.group !== 'train').map(b => ({ ...b, isBonus: true }))
   ].filter(x => STATE.shopCat === 'all' || x.cat === STATE.shopCat);
 
   let html = '';
@@ -841,6 +927,239 @@ window.jumpToBonus = function(id) {
   }, 80);
 };
 
+
+// ==================== TRAIN 197 BOARDING GUIDE TAB ====================
+function renderTrain() {
+  const c = document.getElementById('trainContainer');
+  c.innerHTML = `
+  <div class="ticket-hero">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <span style="font-size:11.5px;font-weight:800;background:#2563EB;color:#fff;padding:2px 8px;border-radius:999px;">🚄 Amtrak Northeast Regional 197</span>
+      <span style="font-size:11px;color:#93C5FD;font-weight:700;">12月21日（周一）· 纽约始发</span>
+    </div>
+    <div class="ticket-route" style="margin-top:8px;">
+      <div>
+        <div class="tr-time">18:09</div>
+        <div class="tr-stn">纽约 Moynihan (NYP)</div>
+      </div>
+      <div class="tr-mid">3小时17分 · 始发直达<br>不需换乘 · 终点下车</div>
+      <div style="text-align:right;">
+        <div class="tr-time">21:26</div>
+        <div class="tr-stn">华盛顿 Union (WAS)</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+      <button class="mini-btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28);" onclick="jumpTrainMap()">📍 地图看酒店→车站步行线</button>
+      <a class="mini-btn" style="background:#FEF08A;color:#1E293B;border-color:#FEF08A;" href="https://www.amtrak.com/track-your-train.html" target="_blank" rel="noopener">📡 查197次实时动态/站台</a>
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-head">🚶 1. 酒店怎么走最便利？首选入口实测（仅 319 米 / 4 分钟）</div>
+    <div style="padding:11px 13px;">
+      <div style="font-size:12.5px;color:var(--ink2);margin-bottom:8px;">
+        <strong>出发地：EVEN Hotel New York - Times Square South</strong>（321 W 35th St，在 8大道与 9大道之间偏东）
+      </div>
+      <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #1D4ED8;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;color:#1E3A8A;margin-bottom:4px;">★ 最推荐入口：8th Ave & W 33rd St 东北角主大门（平层无台阶）</div>
+        <div style="font-size:12.2px;color:#1E40AF;line-height:1.6;">
+          <strong>口诀：出门左转 → 到 8大道右转直走 2 个街区 → 过 33街即进大厅！</strong><br>
+          ① 出酒店大门<strong>左转（向东）</strong>走 87m 到 8th Ave（途经地铁 E/C 线 35街口）；<br>
+          ② <strong>右转（向南）</strong>沿 8th Ave 西侧宽阔人行道直走 2 个街区（依次过 W 34th St、W 33rd St 两个红绿灯）；<br>
+          ③ 过完 W 33rd St 斑马线往前走 40m，右手边古典柱廊下即为 <strong>Moynihan Train Hall 玻璃大门</strong>（<strong>全程 319m / 4分钟平地</strong>，切勿下街边露天地铁楼梯，直接走大玻璃门平层进大厅！）。
+        </div>
+      </div>
+      <table class="ent-table">
+        <tr><th>入口位置</th><th>实测步行</th><th>适合场景</th></tr>
+        <tr style="background:#F0FDF4;">
+          <td><strong>★ 8th Ave & 33rd St</strong><br><span style="color:var(--ink3);font-size:10.5px;">东北角主门（推荐）</span></td>
+          <td><strong>319m<br>4 分钟</strong></td>
+          <td>距离最短、零台阶平层直入玻璃大穹顶主厅，冬天少吹风！室内往南走 1 分钟一样到 Red Cap。</td>
+        </tr>
+        <tr>
+          <td><strong>350 W 33rd St 中段</strong><br><span style="color:var(--ink3);font-size:10.5px;">Food Hall 美食门</span></td>
+          <td>416m<br>5.5 分钟</td>
+          <td>过 33 街右转多走半个街区，直抵美食广场（若想买完餐再进候车区可选）。</td>
+        </tr>
+        <tr>
+          <td><strong>8th Ave & 31st St</strong><br><span style="color:var(--ink3);font-size:10.5px;">东南角 Amtrak 门</span></td>
+          <td>409m<br>5.5 分钟</td>
+          <td>沿 8 大道多走 1 个街区，直对行李托运/出租车区（建议从 33 街进室内走过去更暖和）。</td>
+        </tr>
+      </table>
+      <div class="tl-btns" style="margin-top:10px;">
+        <button class="mini-btn rose" onclick="jumpTrainMap()">📍 实景地图看路线</button>
+        <a class="mini-btn blue" href="https://www.google.com/maps/dir/?api=1&origin=40.75348,-73.99388&destination=40.75137,-73.99447&travelmode=walking" target="_blank" rel="noopener">🗺️ Google 步行至首选门</a>
+        <a class="mini-btn blue" href="https://maps.apple.com/?saddr=40.75348,-73.99388&daddr=40.75137,-73.99447&dirflg=w" target="_blank" rel="noopener">🍎 Apple 地图导航</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-head">🏛️ 2. Moynihan Train Hall 站内平面动线图（Level 0 同一平层）</div>
+    <div style="padding:8px 13px 2px;font-size:11.8px;color:var(--ink2);">
+      进门即在 <strong>Level 0 主大厅</strong>（免爬楼），所有候车、买餐、找站台全在这一层完成，公布站台后直接乘东侧<strong>直梯/扶梯下 1 层</strong>即上火车：
+    </div>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 460 345" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+        <!-- North banner: Hotel Direction -->
+        <rect x="276" y="4" width="174" height="24" rx="12" fill="#0F766E"/>
+        <text x="363" y="20" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">↑ EVEN Hotel (步行4分钟 319m)</text>
+        <!-- Streets -->
+        <rect x="28" y="34" width="380" height="20" rx="4" fill="#F1F5F9"/>
+        <text x="218" y="48" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700">← 西 9th Ave ····· W 33rd Street (北侧街道) ····· 东 8th Ave →</text>
+        <rect x="28" y="318" width="380" height="20" rx="4" fill="#F1F5F9"/>
+        <text x="218" y="332" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700">W 31st Street (南侧 · 出租车 / Amtrak 托运侧)</text>
+        <rect x="412" y="54" width="42" height="264" rx="4" fill="#EFF6FF"/>
+        <text x="433" y="176" text-anchor="middle" fill="#1D4ED8" font-size="10.5" font-weight="800" transform="rotate(90 433 176)">8th Avenue (向南步行街 · 对面旧 Penn Station)</text>
+        <rect x="4" y="54" width="22" height="264" rx="4" fill="#F8FAFC"/>
+        <text x="15" y="186" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700" transform="rotate(-90 15 186)">9th Ave</text>
+
+        <!-- Farley / Moynihan Building Footprint -->
+        <rect x="30" y="58" width="376" height="256" rx="10" fill="#FFFDF9" stroke="#CBD5E1" stroke-width="2"/>
+
+        <!-- 33rd St Midblock Alt Entrance -->
+        <rect x="128" y="50" width="96" height="16" rx="4" fill="#E2E8F0" stroke="#94A3B8"/>
+        <text x="176" y="61" text-anchor="middle" fill="#475569" font-size="9.2" font-weight="700">备选 B: 350 W 33rd</text>
+
+        <!-- PRIMARY ENTRANCE: 8th & 33rd -->
+        <rect x="312" y="52" width="102" height="30" rx="7" fill="#1D4ED8" stroke="#fff" stroke-width="2"/>
+        <text x="363" y="66" text-anchor="middle" fill="#fff" font-size="10.2" font-weight="800">★ 首选入口进站</text>
+        <text x="363" y="77" text-anchor="middle" fill="#DBEAFE" font-size="8.6">8th &amp; 33rd (天顶《Go》)</text>
+
+        <!-- 31st St Alt Entrance -->
+        <rect x="318" y="294" width="94" height="22" rx="6" fill="#E2E8F0" stroke="#94A3B8"/>
+        <text x="365" y="308" text-anchor="middle" fill="#475569" font-size="9" font-weight="700">备选 C: 8th &amp; 31st</text>
+
+        <!-- ZONE 1: Moynihan Food Hall (NW) -->
+        <rect x="40" y="72" width="142" height="66" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+        <text x="111" y="90" text-anchor="middle" fill="#92400E" font-size="11" font-weight="800">🍔 Moynihan Food Hall</text>
+        <text x="111" y="105" text-anchor="middle" fill="#78350F" font-size="9.2">Blue Bottle · Alidoro 三明治</text>
+        <text x="111" y="118" text-anchor="middle" fill="#78350F" font-size="9.2">H&amp;H Bagels · Maman · 抹茶</text>
+        <text x="111" y="131" text-anchor="middle" fill="#B45309" font-size="8.8" font-weight="700">买热食咖啡带上火车吃！</text>
+
+        <!-- ZONE 2: Ticketed Waiting Room & Restrooms (West) -->
+        <rect x="40" y="148" width="128" height="90" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+        <text x="104" y="167" text-anchor="middle" fill="#166534" font-size="11" font-weight="800">🪑 持票候车区</text>
+        <text x="104" y="182" text-anchor="middle" fill="#15803D" font-size="9.2">Ticketed Waiting Room</text>
+        <text x="104" y="196" text-anchor="middle" fill="#166534" font-size="9">亮电子车票二维码免费进</text>
+        <text x="104" y="209" text-anchor="middle" fill="#166534" font-size="9">软椅+充电口 · 旁有免费厕所</text>
+        <text x="104" y="226" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">🎫 Amtrak 售票/托运柜台</text>
+
+        <!-- ZONE 3: Central Concourse & Departure Boards -->
+        <rect x="180" y="146" width="122" height="94" rx="8" fill="#F0F9FF" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="241" y="166" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="800">📺 玻璃穹顶主厅</text>
+        <text x="241" y="182" text-anchor="middle" fill="#0284C7" font-size="9.5" font-weight="700">中央巨型电子发车屏</text>
+        <text x="241" y="198" text-anchor="middle" fill="#334155" font-size="9">开前 12–15 分钟亮站台号</text>
+        <text x="241" y="212" text-anchor="middle" fill="#B50938" font-size="9.5" font-weight="800">约 17:54 公布 Track!</text>
+        <text x="241" y="228" text-anchor="middle" fill="#64748B" font-size="8.6">(主厅中央无椅子，先去左侧坐)</text>
+
+        <!-- ZONE 4: Red Cap & Lounge (South) -->
+        <rect x="40" y="248" width="262" height="46" rx="8" fill="#FFF1F4" stroke="#FB7185" stroke-width="1.5"/>
+        <text x="171" y="266" text-anchor="middle" fill="#9F1239" font-size="10.8" font-weight="800">🎩 Red Cap 小红帽台 · Magnolia甜品 · 2F 贵宾室</text>
+        <text x="171" y="282" text-anchor="middle" fill="#BE123C" font-size="8.3">带大箱找小红帽（小费 $3–$5/件）：走专属直梯提前5分钟先上车！</text>
+
+        <!-- ZONE 5: EAST SIDE TRACK ESCALATORS & ELEVATORS ROW -->
+        <rect x="314" y="96" width="84" height="190" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+        <text x="356" y="112" text-anchor="middle" fill="#1E3A8A" font-size="10.2" font-weight="800">⬇️ 下 1 层站台</text>
+        <text x="356" y="124" text-anchor="middle" fill="#1D4ED8" font-size="8.6" font-weight="700">扶梯 + 独立直梯</text>
+        <rect x="322" y="131" width="68" height="20" rx="4" fill="#fff" stroke="#93C5FD"/>
+        <text x="356" y="144" text-anchor="middle" fill="#1E40AF" font-size="9.2" font-weight="700">Track 15/16 🛗</text>
+        <rect x="322" y="155" width="68" height="20" rx="4" fill="#fff" stroke="#93C5FD"/>
+        <text x="356" y="168" text-anchor="middle" fill="#1E40AF" font-size="9.2" font-weight="700">Track 13/14 🛗</text>
+        <rect x="322" y="179" width="68" height="20" rx="4" fill="#DBEAFE" stroke="#2563EB"/>
+        <text x="356" y="192" text-anchor="middle" fill="#1E3A8A" font-size="9.2" font-weight="800">Track 11/12 🛗</text>
+        <rect x="322" y="203" width="68" height="20" rx="4" fill="#DBEAFE" stroke="#2563EB"/>
+        <text x="356" y="216" text-anchor="middle" fill="#1E3A8A" font-size="9.2" font-weight="800">Track  9/10 🛗</text>
+        <rect x="322" y="227" width="68" height="20" rx="4" fill="#fff" stroke="#93C5FD"/>
+        <text x="356" y="240" text-anchor="middle" fill="#1E40AF" font-size="9.2" font-weight="700">Track  7/8  🛗</text>
+        <rect x="322" y="251" width="68" height="20" rx="4" fill="#fff" stroke="#93C5FD"/>
+        <text x="356" y="264" text-anchor="middle" fill="#1E40AF" font-size="9.2" font-weight="700">Track  5/6  🛗</text>
+        <text x="356" y="281" text-anchor="middle" fill="#64748B" font-size="8">17-21走北侧WEC</text>
+
+        <!-- Flow Arrows -->
+        <defs>
+          <marker id="arrB" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#1D4ED8"/></marker>
+          <marker id="arrR" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#C82353"/></marker>
+        </defs>
+        <!-- Entrance -> Central Concourse -->
+        <path d="M 332 82 Q 290 105 262 142" fill="none" stroke="#1D4ED8" stroke-width="2.6" marker-end="url(#arrB)"/>
+        <!-- Central -> Food Hall (dashed optional) -->
+        <path d="M 225 144 Q 205 112 186 105" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3"/>
+        <!-- Central -> Waiting Room -->
+        <path d="M 180 185 L 172 185" fill="none" stroke="#16A34A" stroke-width="2.4"/>
+        <!-- Waiting Room / Central -> Track Escalators -->
+        <path d="M 301 204 L 311 204" fill="none" stroke="#C82353" stroke-width="2.8" marker-end="url(#arrR)"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-head">📋 3. 进站后 4 步登车时间轴（17:30 – 18:09）</div>
+    <div class="step-item">
+      <div class="step-badge">1</div>
+      <div>
+        <div style="font-weight:800;font-size:13.5px;">17:30 出发 → 17:35 步入主厅（可选买晚餐）</div>
+        <div style="font-size:12px;color:var(--ink2);margin-top:2px;">从 8th &amp; 33rd 平层进门。如果没吃晚饭，先拐到右前方 <strong>Moynihan Food Hall</strong> 买份热三明治/拉面/咖啡/Magnolia 香蕉布丁带上车（Amtrak 完全允许自带饮食，比餐车好吃得多！）。</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-badge">2</div>
+      <div>
+        <div style="font-weight:800;font-size:13.5px;">17:40 进西侧「持票候车区」坐等充电（或找 Red Cap）</div>
+        <div style="font-size:12px;color:var(--ink2);margin-top:2px;">主大厅中间没椅子！径直去西侧 <strong>Ticketed Waiting Room</strong> 给工作人员看一眼手机电子车票就能免费坐胡桃木软椅休息+充电。带大行李想避开人群：去南侧找 <strong>Red Cap 小红帽</strong>帮你走电梯提前 5 分钟先上车！</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-badge">3</div>
+      <div>
+        <div style="font-weight:800;font-size:13.5px;">17:54–17:57 公布站台（Tracks 5–16）→ 东侧直梯下站台</div>
+        <div style="font-size:12px;color:var(--ink2);margin-top:2px;">开车前约 12–15 分钟，中央大屏和 Amtrak App 会同时弹出 <strong>197 次站台号</strong>（如 Track 9E / 11W）。直接走向大厅东侧对应数字的玻璃门，<strong>拖大箱强烈建议直接按旁边的无障碍直梯（Elevator）下 1 层到站台</strong>，比扶梯稳当且常少排队！无硬性进站安检，乘务员上车后再扫二维码。</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-badge">4</div>
+      <div>
+        <div style="font-weight:800;font-size:13.5px;">18:00 登车选座 · 18:09 准点始发！</div>
+        <div style="font-size:12px;color:var(--ink2);margin-top:2px;"><strong>197 次为纽约始发车</strong>，上车全车空位任选！普通座不划位；想安静补觉找标有 <strong>Quiet Car（静音车厢）</strong> 的车厢；车厢头顶行李架极宽，大件 28 寸行李放每节车厢两端大件架即可。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-head">🕒 4. Amtrak 197 次沿途停靠时刻表（以当日 App 实时为准）</div>
+    <table class="stop-table">
+      <tr><th>车站</th><th>代码</th><th>预计时刻</th><th>备注</th></tr>
+      <tr style="background:#EFF6FF;"><td><strong>New York Moynihan</strong></td><td>NYP</td><td><strong>18:09 发</strong></td><td>始发站 · 提前15分候台</td></tr>
+      <tr><td>Newark Penn Station, NJ</td><td>NWK</td><td>18:22 / 18:27</td><td>过哈德逊河隧道第一站</td></tr>
+      <tr><td>Metropark, NJ</td><td>MET</td><td>18:40 / 18:42</td><td>新泽西经停</td></tr>
+      <tr><td>Philadelphia 30th St, PA</td><td>PHL</td><td>19:29 / 19:36</td><td>费城大站（停约7分）</td></tr>
+      <tr><td>Wilmington, DE</td><td>WIL</td><td>19:56 / 19:59</td><td>特拉华州</td></tr>
+      <tr><td>Aberdeen, MD</td><td>ABE</td><td>20:21 / 20:25</td><td>马里兰州</td></tr>
+      <tr><td>Baltimore Penn Station, MD</td><td>BAL</td><td>20:45 / 20:50</td><td>过巴尔的摩后约35分到DC</td></tr>
+      <tr style="background:#F0FDF4;"><td><strong>Washington Union Station</strong></td><td>WAS</td><td><strong>21:26 到</strong></td><td><strong>终点站！</strong>下车无忧</td></tr>
+    </table>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-head">🚕 5. 抵达华盛顿 Union Station（21:26）→ 入住 Hilton 酒店</div>
+    <div style="padding:11px 13px;">
+      <div style="font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:9px;">
+        下车跟着 <strong>Exit / Main Hall</strong> 走出站台到壮观的白色拱顶中央大厅，按 <strong>Rideshare / Taxi</strong> 指示出站叫 Uber 前往 <strong>Hilton Washington DC National Mall The Wharf（480 L'Enfant Plaza SW）</strong>，实测仅 <strong>3.1km（约 8–10 分钟）</strong>！到店直接休息，明天一早 09:30 从容开启 12/22 华盛顿一日行程。
+      </div>
+      <div class="tl-btns">
+        <a class="mini-btn blue" href="https://www.google.com/maps/dir/?api=1&origin=38.89709,-77.00633&destination=38.88424,-77.02467&travelmode=driving" target="_blank" rel="noopener">🚕 Google 打车至华盛顿 Hilton</a>
+        <a class="mini-btn rose" href="./dc.html">🇺🇸 查看 12/22 华盛顿导览 →</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+window.jumpTrainMap = function() {
+  switchTab('map');
+  setTimeout(() => fitTrain(), 80);
+};
+
 // ==================== CONTROLS & TABS ====================
 function switchTab(tab) {
   STATE.tab = tab;
@@ -849,6 +1168,7 @@ function switchTab(tab) {
   if (tab === 'map') setTimeout(() => map.invalidateSize(), 60);
   if (tab === 'plan') renderPlan();
   if (tab === 'shops') renderShops();
+  if (tab === 'train') renderTrain();
 }
 
 document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -856,9 +1176,11 @@ document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b
 document.querySelectorAll('#mapFilterBar .chip[data-cat]').forEach(ch => {
   ch.onclick = () => {
     STATE.cat = ch.dataset.cat;
+    document.getElementById('trainScopeBtn').classList.remove('train-on');
     document.querySelectorAll('#mapFilterBar .chip[data-cat]').forEach(x => x.classList.toggle('active', x === ch));
     renderMarkers();
     renderRail();
+    fitNolita();
   };
 });
 
@@ -868,6 +1190,8 @@ document.getElementById('altToggle').onclick = function() {
   if (STATE.showAlt) altLine.addTo(map); else map.removeLayer(altLine);
   fitNolita();
 };
+
+document.getElementById('trainScopeBtn').onclick = function() { fitTrain(); };
 
 document.getElementById('scopeToggle').onclick = function() {
   if (STATE.showMoMA) fitNolita(); else fitAllWithMoMA();
@@ -901,6 +1225,7 @@ if (location.hash) {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('tab')) switchTab(p.get('tab'));
   if (p.get('alt') === '1') document.getElementById('altToggle').click();
+  if (p.get('train') === '1') setTimeout(() => fitTrain(), 180);
   if (p.get('stop')) setTimeout(() => openStopById(p.get('stop')), 250);
 }
 </script>
