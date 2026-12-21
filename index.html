@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FAF7F2">
+<title>12/21 MoMA + Nolita 3小时漫步导览 · 纽约定制指南</title>
+<link rel="stylesheet" href="./vendor/leaflet.css">
+<script src="./vendor/leaflet.js"></script>
+<style>
+:root {
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --soft: #F3EDE3;
+  --border: #E6DDD0;
+  --ink: #1C1917;
+  --ink2: #57534E;
+  --ink3: #78716C;
+  --rose: #C82353;
+  --rose-soft: #FFF1F4;
+  --amber: #D97706;
+  --amber-soft: #FFFBEB;
+  --plum: #6D28D9;
+  --plum-soft: #F5F3FF;
+  --teal: #0F766E;
+  --teal-soft: #F0FDFA;
+  --shadow: 0 6px 22px rgba(28,25,23,0.11);
+  --shadow-sm: 0 2px 8px rgba(28,25,23,0.07);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px; line-height: 1.48;
+}
+button, a { font-family: inherit; }
+
+.app {
+  display: flex; flex-direction: column; height: 100dvh; height: 100vh; width: 100%;
+  max-width: 960px; margin: 0 auto; overflow: hidden; background: var(--bg); position: relative;
+}
+
+/* Top Header + Trip Switcher */
+.header {
+  flex: 0 0 auto; z-index: 400;
+  background: rgba(250, 247, 242, 0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: calc(7px + var(--safe-t)) 12px 7px;
+}
+.trip-switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+}
+.trip-pills {
+  display: inline-flex; background: var(--soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px; gap: 2px;
+}
+.trip-pill {
+  padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  text-decoration: none; color: var(--ink2); transition: all 0.15s; white-space: nowrap;
+}
+.trip-pill.active { background: var(--ink); color: #fff; box-shadow: var(--shadow-sm); }
+.nyc-clock {
+  font-size: 11px; font-weight: 600; color: var(--teal); background: var(--teal-soft);
+  border: 1px solid #99F6E4; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+}
+.header-sub {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 11.5px; color: var(--ink2);
+}
+.header-sub strong { color: var(--ink); }
+
+/* Main Viewport */
+.main { flex: 1 1 auto; position: relative; overflow: hidden; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ================= MAP VIEW ================= */
+.map-bar {
+  flex: 0 0 auto; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border);
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; z-index: 410;
+}
+.map-bar::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; height: 28px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink2);
+  font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.chip.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+.chip.alt-on { background: var(--plum); color: #fff; border-color: var(--plum); }
+
+.map-wrap {
+  flex: 1 1 auto; position: relative; width: 100%; overflow: hidden; background: #EAE5DC;
+}
+#map { width: 100%; height: 100%; z-index: 1; }
+
+/* Floating Controls on Map */
+.map-fabs {
+  position: absolute; right: 10px; top: 10px; z-index: 420;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.fab {
+  height: 36px; min-width: 36px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid rgba(28,25,23,0.12); background: rgba(255,255,255,0.95);
+  color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+}
+.fab.gps-on { background: #0284C7; color: #fff; border-color: #0284C7; }
+
+.gps-toast {
+  position: absolute; left: 10px; top: 10px; z-index: 420;
+  background: rgba(28,25,23,0.86); color: #fff; font-size: 11.5px; font-weight: 600;
+  padding: 5px 10px; border-radius: 999px; display: none; max-width: 65%;
+}
+.gps-toast.show { display: block; }
+
+/* Custom Leaflet Markers */
+.pin-num {
+  width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12.5px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+  transition: transform 0.18s;
+}
+.pin-num.cat-cute { background: var(--rose); }
+.pin-num.cat-cafe { background: var(--amber); }
+.pin-num.cat-nyc { background: var(--plum); }
+.pin-num.cat-museum { background: var(--ink); width: 32px; height: 32px; font-size: 14px; }
+.pin-num.done { background: var(--teal) !important; }
+.pin-num.active { transform: scale(1.28); box-shadow: 0 0 0 5px rgba(200,35,83,0.26), 0 4px 12px rgba(0,0,0,0.35); }
+
+.pin-bonus {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  border: 2px solid var(--rose); font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+}
+.pin-bonus.cat-cafe { border-color: var(--amber); }
+.pin-bonus.cat-nyc { border-color: var(--plum); }
+
+.pin-sub {
+  padding: 2px 6px; border-radius: 6px; color: #fff; font-size: 10px; font-weight: 800;
+  border: 1.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.25); white-space: nowrap;
+}
+
+.pin-label {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px;
+  background: rgba(255,255,255,0.94); color: var(--ink); font-size: 10px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.16); pointer-events: none;
+}
+
+/* Swipeable Bottom Stop Rail ("边走边看") */
+.rail-wrap {
+  position: absolute; left: 0; right: 0; bottom: 8px; z-index: 430;
+  pointer-events: none;
+}
+.rail {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 6px;
+  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  pointer-events: auto;
+}
+.rail::-webkit-scrollbar { display: none; }
+.stop-card {
+  flex: 0 0 calc(100% - 34px); max-width: 390px; scroll-snap-align: center;
+  background: rgba(255,255,255,0.97); backdrop-filter: blur(12px);
+  border: 1.5px solid var(--border); border-radius: 16px; padding: 11px 13px;
+  box-shadow: var(--shadow); transition: border-color 0.2s;
+}
+.stop-card.active { border-color: var(--rose); }
+.sc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.sc-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.num-pill {
+  padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff;
+  background: var(--rose);
+}
+.num-pill.cat-cafe { background: var(--amber); }
+.num-pill.cat-nyc { background: var(--plum); }
+.num-pill.cat-museum { background: var(--ink); }
+.open-pill { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+.open-pill.yes { background: #DCFCE7; color: #166534; }
+.open-pill.soon { background: #FEF3C7; color: #92400E; }
+.open-pill.no { background: #E2E8F0; color: #475569; }
+.sc-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 2px 0 1px; }
+.sc-meta { font-size: 11.5px; color: var(--ink3); margin-bottom: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-picks {
+  font-size: 12px; color: var(--ink2); background: #FAF7F2; border-radius: 9px;
+  padding: 6px 8px; margin-bottom: 8px; border-left: 3px solid var(--rose);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-actions { display: flex; gap: 6px; }
+.btn-sm {
+  flex: 1; height: 32px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.btn-sm.pri { background: var(--rose); color: #fff; border-color: var(--rose); }
+.btn-sm.done { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn-sm.nav { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+
+/* ================= TIMELINE & SHOPS SCROLL VIEWS ================= */
+.scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 26px; }
+.hero {
+  background: linear-gradient(135deg, #292524 0%, #44403C 100%); color: #FAF7F2;
+  border-radius: 16px; padding: 14px 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.hero h2 { margin: 0 0 5px; font-size: 16px; }
+.hero p { margin: 0 0 8px; font-size: 12.5px; color: #E7E5E4; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.htag { font-size: 11px; font-weight: 600; padding: 2.5px 8px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #FEF3C7; }
+
+.phase-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+  margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.phase-head {
+  padding: 10px 13px; background: #FAF7F2; border-bottom: 1px solid var(--border);
+  font-size: 13.5px; font-weight: 800; color: var(--ink);
+}
+.tl-row {
+  padding: 11px 13px; border-bottom: 1px solid #F1ECE3; display: flex; gap: 10px; align-items: flex-start;
+}
+.tl-row:last-child { border-bottom: none; }
+.chk {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #D6CEBE; background: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  cursor: pointer; font-size: 12px; color: transparent;
+}
+.chk.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+.tl-body { flex: 1; min-width: 0; }
+.tl-row.done .tl-name { text-decoration: line-through; color: var(--ink3); }
+.tl-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.tl-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+.tl-time { font-size: 11px; font-weight: 700; color: var(--rose); background: var(--rose-soft); padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+.tl-walk { font-size: 11px; color: var(--teal); font-weight: 600; margin-bottom: 3px; }
+.tl-desc { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.tl-picks { margin: 0 0 8px; padding-left: 15px; font-size: 11.5px; color: var(--ink2); }
+.tl-picks li { margin-bottom: 2px; }
+.tl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini-btn {
+  height: 27px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+}
+.mini-btn.rose { border-color: var(--rose); background: var(--rose-soft); color: var(--rose); }
+.mini-btn.blue { border-color: #BFDBFE; background: #EFF6FF; color: #1D4ED8; }
+
+.tip-box {
+  background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 13px; padding: 11px 13px; margin-bottom: 10px;
+}
+.tip-box h4 { margin: 0 0 4px; font-size: 13px; color: #92400E; }
+.tip-box p { margin: 0; font-size: 12px; color: #78350F; line-height: 1.55; }
+
+/* Bottom Tabbar */
+.tabbar {
+  flex: 0 0 auto; z-index: 450; background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 6px calc(6px + var(--safe-b));
+}
+.tab-btn {
+  border: none; background: transparent; color: var(--ink3);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; cursor: pointer; font-size: 11px; font-weight: 700;
+}
+.tab-btn .ico { font-size: 18px; line-height: 1.1; }
+.tab-btn.active { color: var(--rose); }
+
+/* Detail Sheet */
+.backdrop {
+  position: fixed; inset: 0; background: rgba(28,25,23,0.38); z-index: 600;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 960px;
+  transform: translate(-50%, 104%); z-index: 610; background: var(--surface);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -10px 35px rgba(0,0,0,0.2);
+  max-height: 82dvh; max-height: 82vh; display: flex; flex-direction: column;
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); padding-bottom: var(--safe-b);
+}
+.sheet.open { transform: translate(-50%, 0); }
+.handle { width: 38px; height: 4px; border-radius: 99px; background: #D6CEBE; margin: 8px auto 4px; }
+.sheet-head {
+  padding: 6px 15px 10px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+}
+.sheet-close {
+  width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--soft);
+  color: var(--ink2); font-size: 17px; cursor: pointer; flex-shrink: 0;
+}
+.sheet-body { padding: 12px 15px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pick-box {
+  background: #FAF7F2; border: 1px solid var(--border); border-left: 3.5px solid var(--rose);
+  border-radius: 10px; padding: 9px 11px; margin: 10px 0;
+}
+.pick-box h4 { margin: 0 0 5px; font-size: 12.5px; color: var(--rose); }
+.pick-box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink); }
+.pick-box li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="trip-switch">
+      <div class="trip-pills">
+        <a class="trip-pill active" href="./index.html">🛍️ 12/21 MoMA + Nolita</a>
+        <a class="trip-pill" href="./met.html">🏛️ 大都会实景导览</a>
+      </div>
+      <div class="nyc-clock" id="nycClock">纽约时间 --:--</div>
+    </div>
+    <div class="header-sub">
+      <span><strong>周一实景步行导览</strong> · 12站主线 2.1km (步行约28分)</span>
+      <span id="doneBadge" style="color:var(--rose);font-weight:700;">已逛 0/13</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- TAB 1: INTERACTIVE MAP -->
+    <section id="view-map" class="view active">
+      <div class="map-bar" id="mapFilterBar">
+        <button class="chip active" data-cat="all">全部路线</button>
+        <button class="chip" data-cat="cute">🎀 日系/文创</button>
+        <button class="chip" data-cat="nyc">💎 纽约独有</button>
+        <button class="chip" data-cat="cafe">☕ 咖啡烘焙</button>
+        <button class="chip" id="altToggle">✨ 备选书店收官线</button>
+        <button class="chip" id="scopeToggle">🏛️ 看MoMA全景</button>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="gps-toast" id="gpsToast"></div>
+        <div class="map-fabs">
+          <button class="fab" id="gpsBtn" title="手机实时定位">📍 我在哪</button>
+          <button class="fab" id="fitBtn" title="回到 Nolita 路线">⌖ 全览</button>
+        </div>
+        <div class="rail-wrap">
+          <div class="rail" id="stopRail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3H TIMELINE -->
+    <section id="view-plan" class="view">
+      <div class="scroll" id="planContainer"></div>
+    </section>
+
+    <!-- TAB 3: ALL SHOPS -->
+    <section id="view-shops" class="view">
+      <div class="map-bar" id="shopFilterBar">
+        <button class="chip active" data-sc="all">全部 20 店</button>
+        <button class="chip" data-sc="cute">🎀 日系/文创/可爱</button>
+        <button class="chip" data-sc="nyc">💎 纽约独有品牌</button>
+        <button class="chip" data-sc="cafe">☕ 咖啡/抹茶/面包</button>
+      </div>
+      <div class="scroll" id="shopsContainer"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="map"><span class="ico">🗺️</span><span>实景导航</span></button>
+    <button class="tab-btn" data-tab="plan"><span class="ico">🕒</span><span>3小时时刻表</span></button>
+    <button class="tab-btn" data-tab="shops"><span class="ico">🛍️</span><span>全部店铺</span></button>
+  </nav>
+</div>
+
+<!-- DETAIL SHEET -->
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <div class="sheet-head">
+    <div style="min-width:0;flex:1;" id="sheetHead"></div>
+    <button class="sheet-close" id="sheetClose">×</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<script>
+const D = {"stops":[{"id":"moma","order":0,"group":"moma","cat":"museum","phase":"上午 · MoMA 2小时极速精华（10:30–12:30）","time":"10:30 – 12:30","stay":"120分钟","name":"MoMA 现代艺术博物馆","short":"MoMA","en":"The Museum of Modern Art","addr":"11 W 53rd St, New York, NY 10019","lat":40.761194,"lon":-73.977013,"hours":"周一 10:30–17:30（17:15开始清场）","openH":10.5,"closeH":17.5,"badge":"🏛️ 起点 · 必看","vibe":"先逛人最少的第一波！","desc":"建议 10:30 准时入馆直冲 5 层（1880s–1940s）：梵高《星月夜》、莫奈巨幅《睡莲》、毕加索《亚维农少女》、达利《记忆的永恒》、马蒂斯《舞》；再下 4 层看安迪·沃霍尔《金宝汤罐头》、波洛克滴画与草间弥生/当代精华，2 小时刚刚好！","picks":["5层必看：《星月夜》、莫奈《睡莲》、卢梭《沉睡的吉普赛人》","4层必看：沃霍尔《玛丽莲梦露》、波洛克《一号》","12:30 出来步行 5 分钟搭 F 线（47-50 St）至 Broadway-Lafayette，或 6 号线（51 St）至 Spring St（约 15 分钟）"],"walkFromPrev":null},{"id":"lacabra","order":1,"group":"main","cat":"cafe","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:00 – 13:20","stay":"20分钟","name":"La Cabra 咖啡烘焙","short":"La Cabra","en":"La Cabra (SoHo / Nolita)","addr":"284 Lafayette St, New York, NY 10012","lat":40.72435,"lon":-73.996281,"hours":"周一 07:00–20:00","openH":7.0,"closeH":20.0,"badge":"☕ 必吃豆蔻卷","vibe":"北欧极简木质风 · 浅烘天花板","desc":"从 Broadway-Lafayette 地铁站出站走 2 分钟即达！丹麦名店纽约分号，浅木空间极度契合日系极简审美。点一杯浅烘拿铁或手冲配温热的招牌豆蔻卷，正式开启 Nolita 下午茶逛街。","picks":["Cardamom Bun（豆蔻卷，外微酥内柔软香气绝佳）","北欧浅烘手冲 / 拿铁","精致极简包装的咖啡豆伴手礼"],"walkFromPrev":{"label":"地铁 F线 Broadway-Lafayette 站出站步行 2 分钟 (140m)"}},{"id":"loveadorned","order":2,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:25 – 13:35","stay":"10分钟","name":"Love Adorned 精致买手店","short":"Love Adorned","en":"Love Adorned","addr":"269 Elizabeth St, New York, NY 10012","lat":40.724061,"lon":-73.993873,"hours":"周一 12:00–19:00","openH":12.0,"closeH":19.0,"badge":"🎀 日系手作感","vibe":"东京代官山式策展美学","desc":"沿 Prince St 向东漫步 4 分钟拐入 Elizabeth St！整间店像一本立体的生活方式杂志，精选手工日系陶杯、天然线香、微缩精致首饰与极有品味的奇趣小礼物。","picks":["手工日系陶瓷花瓶与小茶杯","精致天然线香与黄铜香插","细腻小巧的细链与耳骨夹"],"walkFromPrev":{"dist_m":330,"dur_min":4}},{"id":"lelabo","order":3,"group":"main","cat":"nyc","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:35 – 13:45","stay":"10分钟","name":"Le Labo 纽约创始旗舰店","short":"Le Labo","en":"Le Labo (Original Nolita Lab)","addr":"233 Elizabeth St, New York, NY 10012","lat":40.723123,"lon":-73.994183,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 纽约诞生地","vibe":"2006年全球第一家门店","desc":"往南走 1 分钟就到！这里是 Le Labo 2006 年在纽约起家的传奇创始实验室，斑驳木柜与手写处方签质感满满，买香可现场定制印名字与纽约日期。","picks":["经典 Santal 33 / Thé Noir 29 / Another 13 试香","便携小支探索装与护手霜（好带不重）","定制名字 + New York 纪念标签"],"walkFromPrev":{"dist_m":107,"dur_min":1}},{"id":"kinto","order":4,"group":"main","cat":"cute","phase":"阶段一 · 咖啡开局 & Elizabeth St 日系器物线（13:00–13:55）","time":"13:45 – 14:00","stay":"15分钟","name":"KINTO Store New York","short":"KINTO","en":"KINTO Store New York","addr":"211 Elizabeth St, New York, NY 10012","lat":40.72258,"lon":-73.994388,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 日系必逛","vibe":"日本滋贺国民极简家居旗舰店","desc":"就在 Le Labo 往南半分钟！美国极少数独立实体旗舰店，全店陈列 KINTO 标志性的温润哑光陶瓷杯、双层耐热玻璃杯、手冲咖啡壶与低饱和度随行杯，触感与配色绝美。","picks":["Day Off / Travel Tumbler 低饱和色系保温杯","Kronos 双层耐热玻璃咖啡杯","温润釉色 Ceramic Lab 马克杯与小碟"],"walkFromPrev":{"dist_m":63,"dur_min":1}},{"id":"matchaful","order":5,"group":"main","cat":"cafe","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:05 – 14:15","stay":"10分钟","name":"Matchaful 宇治抹茶咖啡","short":"Matchaful","en":"Matchaful (Nolita)","addr":"217 Mulberry St, New York, NY 10012","lat":40.722241,"lon":-73.99636,"hours":"周一 08:30–18:00","openH":8.5,"closeH":18.0,"badge":"🍵 现打日本抹茶","vibe":"清爽单产地抹茶拿铁","desc":"从 KINTO 沿 Spring St 向西拐进 Mulberry St！先在清爽简约的 Matchaful 买一杯现打日本单产地抹茶拿铁（或抹茶曲奇）拿在手里喝，斜对面 224 号就是纽约潮牌地标 Aimé Leon Dore 可顺眼打卡。","picks":["Ceremonial Matcha Latte（可选燕麦奶微甜）","抹茶或黑芝麻软曲奇","顺路打卡斜对面 Aimé Leon Dore（224 Mulberry St）橱窗"],"walkFromPrev":{"dist_m":297,"dur_min":4}},{"id":"goods234","order":6,"group":"main","cat":"cute","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:15 – 14:40","stay":"25分钟","name":"Goods for the Study 文具圣地","short":"Goods文具","en":"Goods for the Study (234 & 236 Mulberry)","addr":"234 & 236 Mulberry St, New York, NY 10012","lat":40.722593,"lon":-73.995768,"hours":"周一 12:00–20:00","openH":12.0,"closeH":20.0,"badge":"🎀 文创天花板","vibe":"两间相邻书房级文具天堂","desc":"本行程文创最高潮！由纽约传奇书店 McNally Jackson 打造，记得**两间门面都要进**：236 号是整面复古药柜式试笔墙，集齐大量超细日系水笔（Pilot/Pentel）、钢笔与黄铜尺；234 号满屋手账本、日系和纸、精美贺卡与桌面收纳。","picks":["236号：整面试笔墙挑顺手日系细笔、黄铜夹子与迷你削笔刀","234号：精致手账本、设计感纽约明信片/贺卡、可爱桌面托盘","店里自制文创帆布袋质感超好"],"walkFromPrev":{"dist_m":106,"dur_min":1}},{"id":"dsdurga","order":7,"group":"main","cat":"nyc","phase":"阶段二 · Mulberry St 文创手账 & 纽约香氛核心段（14:00–14:55）","time":"14:40 – 14:50","stay":"10分钟","name":"D.S. & Durga 纽约独立香氛","short":"D.S.&Durga","en":"D.S. & Durga","addr":"255 Mulberry St, New York, NY 10012","lat":40.723275,"lon":-73.996038,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 布鲁克林原生","vibe":"音乐与文学感纽约小众香","desc":"就在 Goods for the Study 往北走 1 分钟！建筑师与音乐人夫妇在布鲁克林创立的纽约宝藏香氛，每一瓶都配有一段故事与专属歌单，店面极富现代建筑美感。","picks":["Debaser（无花果木质）、Radio Bombay、I Don't Know What 叠喷香","纽约主题香薰蜡烛（如 Breakfast Leipzig / Concrete After Lightning）","高颜值车载/衣橱香片（平价好带伴手礼！）"],"walkFromPrev":{"dist_m":104,"dur_min":1}},{"id":"momastore","order":8,"group":"main","cat":"cute","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"14:55 – 15:15","stay":"20分钟","name":"MoMA Design Store SoHo 旗舰店","short":"MoMA商店","en":"MoMA Design Store SoHo","addr":"81 Spring St, New York, NY 10012","lat":40.722922,"lon":-73.997979,"hours":"周一 10:00–19:00","openH":10.0,"closeH":19.0,"badge":"🎀 必逛旗舰店","vibe":"日系设计师与现代文创大本营","desc":"向西走 3 分钟即到 Spring St！比上午 MoMA 博物馆内商店面积更大、陈列更爽，大量日本当代艺术衍生品（草间弥生、奈良美智）、精巧日系设计文具与趣味居家小物。**正对面 80 号是 Balthazar Bakery，斜对面 72 号是粉嫩 Glossier 旗舰店！**","picks":["草间弥生 / 奈良美智 / MoMA 联名创意小物与袜子/环保袋","精巧桌面灯具、极简文具与艺术画册","顺路对面 Balthazar 带个杏仁可颂，或逛 72号 Glossier 买可爱润唇膏挂件"],"walkFromPrev":{"dist_m":236,"dur_min":3}},{"id":"catbird","order":9,"group":"main","cat":"nyc","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:20 – 15:35","stay":"15分钟","name":"Catbird 极细金饰旗舰店","short":"Catbird","en":"Catbird (SoHo)","addr":"253 Centre St, New York, NY 10013","lat":40.720656,"lon":-73.99808,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"💎 亚洲精致必爱","vibe":"纽约本土纤细少女感 14K 金饰","desc":"向南漫步 4 分钟到 Centre St！布鲁克林起家的纽约现象级轻奢珠宝，以“纤细如发丝却闪亮”的 14K 金细戒、超萌微雕吊坠（蝴蝶结、天鹅、小花、常有 Miffy/联名款）闻名，完全长在亚洲精致审美点上。","picks":["Threadbare / Sweet Nothing 经典极细 14K 金戒（可叠戴）","迷你金吊坠（蝴蝶结、小书、纽约苹果等）","招牌免摘焊接手链（Forever Bracelet，视现场排队情况）"],"walkFromPrev":{"dist_m":317,"dur_min":4}},{"id":"maman","order":10,"group":"main","cat":"cafe","phase":"阶段三 · Spring St 设计旗舰 & Centre St 极细金饰（14:55–15:35）","time":"15:35 – 15:45","stay":"10分钟","name":"Maman 青花瓷风烘焙咖啡","short":"Maman","en":"Maman (Centre St)","addr":"239 Centre St, New York, NY 10013","lat":40.72029,"lon":-73.998397,"hours":"周一 07:30–18:00","openH":7.5,"closeH":18.0,"badge":"🍪 网红曲奇&陶瓷","vibe":"法式蓝白青花瓷优雅氛围","desc":"就在 Catbird 隔壁 49 米！蓝白青花纹外带杯、干花与原木柜台极度上镜，她家的核桃黑巧曲奇被奥普拉评为“最爱清单”，顺便可以看看店里卖的可爱兔兔/青花陶瓷杯。","picks":["Nutty Chocolate Chip Cookie（招牌夏威夷果核桃黑巧曲奇，必试！）","开心果可颂 / 薰衣草热巧","周边蓝白纹马克杯"],"walkFromPrev":{"dist_m":49,"dur_min":1}},{"id":"pearlriver","order":11,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"15:48 – 16:00","stay":"12分钟","name":"Pearl River Mart 亚裔设计百货","short":"Pearl River","en":"Pearl River Mart","addr":"452 Broadway, New York, NY 10013","lat":40.720273,"lon":-74.000386,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 纽约亚裔文创","vibe":"可爱亚洲陶瓷 × 纽约亚裔插画","desc":"向西 3 分钟到 Broadway！纽约开了半个世纪的传奇亚裔设计百货，汇集超多日系/中式可爱碗碟、小巧筷架、招财猫，以及纽约本地亚裔独立插画师设计的趣味贴纸、帆布袋与挂件。","picks":["可爱日系柴犬/猫咪小酱料碟与筷架","纽约亚裔设计师文创明信片、冰箱贴与帆布袋","有趣的小包装亚洲零食"],"walkFromPrev":{"dist_m":223,"dur_min":3}},{"id":"baggu","order":12,"group":"main","cat":"cute","phase":"阶段四 · 可爱亚裔文创 & Baggu 收官（15:45–16:15）","time":"16:04 – 16:20","stay":"16分钟","name":"Baggu SoHo 旗舰店","short":"BAGGU","en":"BAGGU SoHo","addr":"91 Grand St, New York, NY 10013","lat":40.721414,"lon":-74.002159,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"badge":"🎀 可爱实用收官","vibe":"蝴蝶结/格纹/联名尼龙包天堂","desc":"轻松收官站！整面墙彩虹般排列的环保折叠袋、爆火尼龙月牙斜挎包、蓬松电脑包与超可爱迷你包挂件（经常有 Miffy、Hello Kitty/Sanrio、小蝴蝶结等日系可爱合作款），逛完 16:20 正好亮起圣诞街头夜灯，附近 Canal St 地铁站四通八达！","picks":["Medium / Small Nylon Crescent Bag（轻便能装的月牙包）","可爱印花 Puffy 眼镜袋 / 电脑包 / 迷你包挂件","折叠环保袋（自用或送朋友绝佳）"],"walkFromPrev":{"dist_m":269,"dur_min":4}}],"bonus":[{"id":"ald","cat":"nyc","tag":"顺路 · ⑤旁","name":"Aimé Leon Dore 旗舰店","short":"ALD","en":"Aimé Leon Dore","addr":"224 Mulberry St, New York, NY 10012","lat":40.722327,"lon":-73.995865,"hours":"周一 11:00–19:00","openH":11.0,"closeH":19.0,"desc":"就在 Matchaful 斜对面！纽约最红的复古绅士街头生活方式地标，门口有 Café Leon Dore 外带咖啡窗口，空间质感一流。","picks":["复古棒球帽与针织单品","门口希腊冰咖啡 Freddo Espresso"]},{"id":"balthazar","cat":"cafe","tag":"顺路 · ⑧对面","name":"Balthazar Bakery 法式面包房","short":"Balthazar","en":"Balthazar Bakery","addr":"80 Spring St, New York, NY 10012","lat":40.722693,"lon":-73.998435,"hours":"周一 07:00–19:00","openH":7.0,"closeH":19.0,"desc":"就在 MoMA Design Store 正对面！纽约老牌法式烘焙传奇，进门黄油香气扑面而来。","picks":["Almond Croissant（杏仁可颂）","Canelé（可露丽）与法式布里欧修"]},{"id":"glossier","cat":"nyc","tag":"顺路 · ⑧旁","name":"Glossier NYC 旗舰店","short":"Glossier","en":"Glossier SoHo","addr":"72 Spring St, New York, NY 10012","lat":40.722408,"lon":-73.997879,"hours":"周一 10:00–20:00","openH":10.0,"closeH":20.0,"desc":"就在 MoMA Design Store 往东几步！粉白纽约地铁瓷砖装潢少女心满满，非常适合买小巧可爱的润唇膏与美妆周边。","picks":["Balm Dotcom 多口味润唇膏","纽约限定钥匙扣与粉色拉链化妆包"]},{"id":"mure_spring","cat":"cute","tag":"备选收官 ②","name":"Mûre + Grand 可爱饰品店（Spring St）","short":"Mûre+Grand","en":"Mûre + Grand (SoHo)","addr":"155 Spring St, New York, NY 10012","lat":40.724635,"lon":-74.00149,"hours":"周一 09:00–21:00","openH":9.0,"closeH":21.0,"desc":"备选收官线第一站！纽约本土平价少女风饰品与可爱小礼物宝库（另在 170 Mulberry St 也有分店，离 Maman 仅 2 分钟）。","picks":["法式/可爱造型鲨鱼夹与发饰","串珠小零钱包、耳饰与纽约趣味袜子"]},{"id":"mcnally","cat":"cute","tag":"备选收官 ②","name":"McNally Jackson 独立书店（SoHo）","short":"McNally书店","en":"McNally Jackson Books SoHo","addr":"134 Prince St, New York, NY 10012","lat":40.725363,"lon":-74.000552,"hours":"周一 10:00–21:00","openH":10.0,"closeH":21.0,"desc":"备选收官线终点！纽约最受喜爱的独立书店，二楼设计/艺术书区极好逛，书店自家文创帆布袋、书签与小卡片非常有纽约纪念感。","picks":["设计/摄影/艺术独立杂志与画册","McNally Jackson 经典帆布袋与书签"]},{"id":"isshiki","cat":"cafe","tag":"顺路抹茶","name":"Isshiki Matcha 日式抹茶馆","short":"Isshiki抹茶","en":"Isshiki Matcha","addr":"183 Grand St, New York, NY 10013","lat":40.719281,"lon":-73.997695,"hours":"周一 08:00–18:00","openH":8.0,"closeH":18.0,"desc":"就在 Nolita 南端 Grand St，专注日本茶道级手刷抹茶与焙茶拿铁，口感醇厚不涩。","picks":["手刷 Ceremonial Matcha / 焙茶拿铁","日式风味小点心"]},{"id":"cafeintegral","cat":"cafe","tag":"顺路精品咖啡","name":"Café Integral 精品咖啡","short":"Integral","en":"Café Integral","addr":"149 Elizabeth St, New York, NY 10012","lat":40.720431,"lon":-73.99529,"hours":"周一 08:00–16:00（注意16:00关门）","openH":8.0,"closeH":16.0,"desc":"纽约本土起家的尼加拉瓜单一产地精品咖啡馆，安静温润、奶咖丝滑，非常受本地设计圈喜爱。","picks":["招牌 Dulce de Leche / 丝滑 Cortado","16:00 准时关门，想喝要趁早"]}],"subways":[{"id":"sub_bf","name":"Broadway-Lafayette 站","lines":"F / B / D / M","color":"#FF6319","lat":40.725297,"lon":-73.996204,"tip":"MoMA 出来步行至 47–50 St 搭 F 线直达，出站走 2 分钟即到 ① La Cabra！"},{"id":"sub_spring6","name":"Spring St 站","lines":"6 号线","color":"#00933C","lat":40.722301,"lon":-73.997141,"tip":"MoMA 步行至 51 St 搭 6 号线直达，出站就在 Mulberry/Spring 核心街区！"},{"id":"sub_canal","name":"Canal St 站","lines":"6 / N / Q / R / W","color":"#FCCC0A","lat":40.718803,"lon":-74.000193,"tip":"逛完 ⑫ Baggu 后步行 4 分钟即达，回中城或去布鲁克林超方便！"}],"mainPoly":[[40.72442,-73.99643],[40.72462,-73.99627],[40.72462,-73.99627],[40.72463,-73.99626],[40.72465,-73.99624],[40.72466,-73.99624],[40.72507,-73.99588],[40.72505,-73.99579],[40.725,-73.99555],[40.72499,-73.99552],[40.72496,-73.99543],[40.72494,-73.99536],[40.72493,-73.99532],[40.72492,-73.99528],[40.72483,-73.99505],[40.72483,-73.99503],[40.72481,-73.99498],[40.7248,-73.99494],[40.72478,-73.99492],[40.72458,-73.99432],[40.72455,-73.99424],[40.72453,-73.9942],[40.72452,-73.99418],[40.72431,-73.99359],[40.72402,-73.99371],[40.7231,-73.99407],[40.7228,-73.99419],[40.72275,-73.99421],[40.72269,-73.99423],[40.72256,-73.99428],[40.72269,-73.99423],[40.72296,-73.99486],[40.72298,-73.99493],[40.72301,-73.995],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.72221,-73.99624],[40.72203,-73.99631],[40.72201,-73.99624],[40.72199,-73.99619],[40.72263,-73.99593],[40.72329,-73.99566],[40.72331,-73.99573],[40.72334,-73.99579],[40.7234,-73.99594],[40.7236,-73.99641],[40.72362,-73.99644],[40.72364,-73.9965],[40.72368,-73.9966],[40.72369,-73.99662],[40.72381,-73.99693],[40.72384,-73.99699],[40.72386,-73.99705],[40.72288,-73.99789],[40.72274,-73.99801],[40.7227,-73.99804],[40.72265,-73.99808],[40.72262,-73.99801],[40.7226,-73.99796],[40.7224,-73.9975],[40.72232,-73.99728],[40.72228,-73.99721],[40.72226,-73.99716],[40.72224,-73.99717],[40.72156,-73.99744],[40.72154,-73.99745],[40.72148,-73.99747],[40.7214,-73.9975],[40.72095,-73.99768],[40.72093,-73.99769],[40.72088,-73.99773],[40.72082,-73.99777],[40.72081,-73.99778],[40.7206,-73.99796],[40.72023,-73.99827],[40.71989,-73.99856],[40.72006,-73.99891],[40.72005,-73.99892],[40.72001,-73.99896],[40.71996,-73.99901],[40.71994,-73.99903],[40.71996,-73.99905],[40.72,-73.99914],[40.72002,-73.9992],[40.72003,-73.99921],[40.72035,-73.99986],[40.72037,-73.99992],[40.7204,-73.99998],[40.72017,-74.00017],[40.7204,-73.99998],[40.72072,-74.00062],[40.72079,-74.00071],[40.72085,-74.00078],[40.72118,-74.00143],[40.72121,-74.00149],[40.72124,-74.00155],[40.72155,-74.00219],[40.72147,-74.00226]],"altPoly":[[40.72288,-73.99789],[40.72274,-73.99801],[40.72302,-73.99868],[40.72307,-73.99877],[40.72312,-73.99887],[40.72345,-73.99952],[40.72347,-73.99957],[40.72351,-73.99964],[40.72382,-74.00028],[40.72384,-74.00033],[40.72388,-74.00039],[40.72419,-74.00104],[40.72422,-74.00109],[40.72425,-74.00115],[40.72457,-74.0018],[40.72472,-74.00167],[40.72569,-74.00085],[40.72549,-74.00044]],"totalDistM":2100,"totalWalkMin":28};
+
+const STATE = {
+  tab: 'map',
+  cat: 'all',
+  shopCat: 'all',
+  showAlt: false,
+  showMoMA: false,
+  activeId: 'lacabra',
+  done: new Set(JSON.parse(localStorage.getItem('nolita_done_2026') || '[]')),
+  userPos: null,
+  gpsWatchId: null,
+};
+
+function saveDone() {
+  localStorage.setItem('nolita_done_2026', JSON.stringify([...STATE.done]));
+  document.getElementById('doneBadge').textContent = `已逛 ${STATE.done.size}/${D.stops.length}`;
+}
+
+// NYC Real-Time Clock & Open Status
+function getNycTime() {
+  try {
+    const now = new Date();
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+    const parts = fmt.formatToParts(now);
+    const hh = parseInt(parts.find(p => p.type === 'hour').value, 10) % 24;
+    const mm = parseInt(parts.find(p => p.type === 'minute').value, 10);
+    return { hh, mm, dec: hh + mm / 60, str: `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}` };
+  } catch (e) {
+    return { hh: 13, mm: 0, dec: 13, str: '13:00' };
+  }
+}
+
+function updateClock() {
+  const t = getNycTime();
+  document.getElementById('nycClock').textContent = `纽约 ${t.str}`;
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+function openBadge(item) {
+  const t = getNycTime().dec;
+  const openStr = `${Math.floor(item.openH)}:${item.openH%1?'30':'00'}`;
+  if (t >= item.openH && t < item.closeH - 0.5) return { cls: 'yes', text: '营业中' };
+  if (t >= item.closeH - 0.5 && t < item.closeH) return { cls: 'soon', text: '即将打烊' };
+  if (t < item.openH || t >= 21) return { cls: 'soon', text: `周一 ${openStr}开` };
+  return { cls: 'no', text: '今日已打烊' };
+}
+
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function distFromUserText(lat, lon) {
+  if (!STATE.userPos) return '';
+  const m = haversineM(STATE.userPos.lat, STATE.userPos.lon, lat, lon);
+  return m < 1000 ? `📍距你 ${m}m` : `📍距你 ${(m/1000).toFixed(1)}km`;
+}
+
+function appleMapsUrl(item) {
+  return `https://maps.apple.com/?daddr=${encodeURIComponent(item.addr)}&dirflg=w`;
+}
+function googleMapsUrl(item) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.en + ', ' + item.addr)}&travelmode=walking`;
+}
+
+// ==================== LEAFLET MAP ====================
+const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([40.7224, -73.9970], 16);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  maxZoom: 20, subdomains: 'abcd'
+}).addTo(map);
+L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© OSM · Carto').addTo(map);
+
+// Walking Route Polylines
+const mainCasing = L.polyline(D.mainPoly, { color: '#FFFFFF', weight: 7.5, opacity: 0.92, lineJoin: 'round' }).addTo(map);
+const mainLine = L.polyline(D.mainPoly, { color: '#C82353', weight: 4.2, opacity: 0.92, lineJoin: 'round' }).addTo(map);
+const altLine = L.polyline(D.altPoly, { color: '#6D28D9', weight: 3.6, dashArray: '7 7', opacity: 0.9 });
+
+// Subway markers
+const subwayLayer = L.layerGroup().addTo(map);
+D.subways.forEach(s => {
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="display:flex;justify-content:center;"><div class="pin-sub" style="background:${s.color};${s.color==='#FCCC0A'?'color:#111;':''}">🚇 ${s.lines}</div></div>`,
+    iconSize: [110, 22], iconAnchor: [55, 11]
+  });
+  L.marker([s.lat, s.lon], { icon }).addTo(subwayLayer)
+    .bindPopup(`<div style="font-size:12.5px;"><strong>🚇 ${s.name} (${s.lines})</strong><div style="margin-top:4px;color:#57534E;">${s.tip}</div></div>`);
+});
+
+// Stop & Bonus markers
+const stopMarkers = {};
+const bonusLayer = L.layerGroup().addTo(map);
+
+function makeStopIcon(st, isActive) {
+  const done = STATE.done.has(st.id);
+  const label = st.order === 0 ? '🏛️' : (done ? '✓' : st.order);
+  const shortName = st.short || st.name;
+  return L.divIcon({
+    className: '',
+    html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+      <div class="pin-num cat-${st.cat}${done ? ' done' : ''}${isActive ? ' active' : ''}">${label}</div>
+      <div class="pin-label">${shortName}</div>
+    </div>`,
+    iconSize: [32, 32], iconAnchor: [16, 16]
+  });
+}
+
+function renderMarkers() {
+  Object.values(stopMarkers).forEach(m => map.removeLayer(m));
+  bonusLayer.clearLayers();
+
+  D.stops.forEach(st => {
+    if (STATE.cat !== 'all' && st.cat !== STATE.cat && st.order !== 0) return;
+    const isActive = STATE.activeId === st.id;
+    const m = L.marker([st.lat, st.lon], { icon: makeStopIcon(st, isActive), zIndexOffset: isActive ? 900 : (100 - st.order) }).addTo(map);
+    m.on('click', () => focusStop(st.id, true));
+    stopMarkers[st.id] = m;
+  });
+
+  D.bonus.forEach(b => {
+    if (STATE.cat !== 'all' && b.cat !== STATE.cat) return;
+    const emoji = b.cat === 'cafe' ? '☕' : (b.cat === 'cute' ? '🎀' : '💎');
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pin-bonus cat-${b.cat}">${emoji}</div>
+        <div class="pin-label" style="font-size:9px;color:#57534E;">${b.short || b.name}</div>
+      </div>`,
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+    const m = L.marker([b.lat, b.lon], { icon, zIndexOffset: 20 }).addTo(bonusLayer);
+    m.on('click', () => openDetail(b, true));
+  });
+}
+
+function fitNolita() {
+  STATE.showMoMA = false;
+  document.getElementById('scopeToggle').classList.remove('active');
+  const pts = D.stops.filter(s => s.order > 0).map(s => [s.lat, s.lon]);
+  if (STATE.showAlt) D.altPoly.forEach(p => pts.push(p));
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 48], paddingBottomRight: [24, 175] });
+}
+
+function fitAllWithMoMA() {
+  STATE.showMoMA = true;
+  document.getElementById('scopeToggle').classList.add('active');
+  const pts = D.stops.map(s => [s.lat, s.lon]);
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [26, 48], paddingBottomRight: [26, 175] });
+}
+
+// ==================== SWIPEABLE BOTTOM RAIL ====================
+const rail = document.getElementById('stopRail');
+let suppressScrollSync = false;
+
+function renderRail() {
+  const list = D.stops.filter(st => STATE.cat === 'all' || st.cat === STATE.cat || st.order === 0);
+  rail.innerHTML = '';
+  list.forEach(st => {
+    const ob = openBadge(st);
+    const done = STATE.done.has(st.id);
+    const walkStr = st.walkFromPrev
+      ? (st.walkFromPrev.label ? st.walkFromPrev.label : `🚶 距上站 ${st.walkFromPrev.dist_m}m (约${st.walkFromPrev.dur_min}分)`)
+      : '🏛️ 10:30 开门直冲 5 层';
+    const uDist = distFromUserText(st.lat, st.lon);
+
+    const card = document.createElement('div');
+    card.className = 'stop-card' + (STATE.activeId === st.id ? ' active' : '');
+    card.dataset.id = st.id;
+    card.innerHTML = `
+      <div class="sc-top">
+        <div class="sc-badges">
+          <span class="num-pill cat-${st.cat}">${st.order === 0 ? '上午起点' : '第 ' + st.order + ' 站'} · ${st.time}</span>
+          <span class="open-pill ${ob.cls}">${ob.text}</span>
+          ${uDist ? `<span style="font-size:10.5px;font-weight:700;color:#0284C7;">${uDist}</span>` : ''}
+        </div>
+        <span style="font-size:11px;color:var(--ink3);font-weight:600;">${st.badge}</span>
+      </div>
+      <div class="sc-title">${st.name}</div>
+      <div class="sc-meta"><span>${st.addr.split(',')[0]}</span><span>·</span><span style="color:var(--teal);font-weight:600;">${walkStr}</span></div>
+      <div class="sc-picks">必看/必买：${st.picks[0]}</div>
+      <div class="sc-actions">
+        <button class="btn-sm pri" onclick="openStopById('${st.id}')">详介 & 清单</button>
+        <a class="btn-sm nav" href="${appleMapsUrl(st)}" target="_blank" rel="noopener">🧭 导航</a>
+        <button class="btn-sm${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓ 已逛' : '☆ 打卡'}</button>
+      </div>`;
+    rail.appendChild(card);
+  });
+}
+
+let scrollTimer = null;
+rail.addEventListener('scroll', () => {
+  if (suppressScrollSync) return;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const center = rail.scrollLeft + rail.clientWidth / 2;
+    let best = null, bd = Infinity;
+    rail.querySelectorAll('.stop-card').forEach(el => {
+      const c = el.offsetLeft + el.offsetWidth / 2;
+      const d = Math.abs(c - center);
+      if (d < bd) { bd = d; best = el.dataset.id; }
+    });
+    if (best && best !== STATE.activeId) {
+      focusStop(best, false);
+    }
+  }, 120);
+}, { passive: true });
+
+function focusStop(id, scrollCard = true) {
+  const st = D.stops.find(s => s.id === id);
+  if (!st) return;
+  STATE.activeId = id;
+  renderMarkers();
+  rail.querySelectorAll('.stop-card').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+
+  // Pan map slightly south so marker sits nicely above bottom card rail
+  const zoom = st.order === 0 ? 15 : 17;
+  map.setView([st.lat - (st.order === 0 ? 0.0025 : 0.00075), st.lon], zoom, { animate: true });
+
+  if (scrollCard) {
+    const card = rail.querySelector(`.stop-card[data-id="${id}"]`);
+    if (card) {
+      suppressScrollSync = true;
+      const targetLeft = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2;
+      rail.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      setTimeout(() => { suppressScrollSync = false; }, 450);
+    }
+  }
+}
+
+// ==================== DETAIL SHEET ====================
+const backdrop = document.getElementById('backdrop');
+const sheet = document.getElementById('sheet');
+function closeSheet() { backdrop.classList.remove('open'); sheet.classList.remove('open'); }
+backdrop.onclick = closeSheet;
+document.getElementById('sheetClose').onclick = closeSheet;
+
+window.openStopById = function(id) {
+  const st = D.stops.find(s => s.id === id);
+  if (st) openDetail(st, false);
+};
+
+function openDetail(item, isBonus) {
+  const ob = openBadge(item);
+  const done = STATE.done.has(item.id);
+  const uDist = distFromUserText(item.lat, item.lon);
+
+  document.getElementById('sheetHead').innerHTML = `
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+      <span class="num-pill cat-${item.cat}">${isBonus ? item.tag : (item.order === 0 ? '上午起点' : '第 ' + item.order + ' 站')}</span>
+      <span class="open-pill ${ob.cls}">${ob.text}</span>
+      ${item.time ? `<span style="font-size:11px;color:var(--rose);font-weight:700;">${item.time}</span>` : ''}
+      ${uDist ? `<span style="font-size:11px;color:#0284C7;font-weight:700;">${uDist}</span>` : ''}
+    </div>
+    <div style="font-size:17px;font-weight:800;color:var(--ink);">${item.name}</div>
+    <div style="font-size:12px;color:var(--ink3);">${item.en} · ${item.addr}</div>`;
+
+  let html = `<div style="font-size:12px;font-weight:700;color:var(--teal);background:var(--teal-soft);padding:6px 10px;border-radius:9px;margin-bottom:10px;">🕒 ${item.hours}</div>`;
+  html += `<p style="font-size:13.5px;color:var(--ink);line-height:1.65;margin:0 0 10px;">${item.desc}</p>`;
+  if (item.picks && item.picks.length) {
+    html += `<div class="pick-box"><h4>✨ 推荐必看 / 必买清单</h4><ul>${item.picks.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+  }
+  html += `<div style="display:flex;gap:8px;margin-top:14px;">
+    <a class="btn-sm nav" style="height:40px;" href="${appleMapsUrl(item)}" target="_blank" rel="noopener">🍎 Apple 地图步行</a>
+    <a class="btn-sm nav" style="height:40px;" href="${googleMapsUrl(item)}" target="_blank" rel="noopener">🗺️ Google Maps</a>
+  </div>`;
+  if (!isBonus) {
+    html += `<button class="btn-sm${done ? ' done' : ' pri'}" style="width:100%;height:40px;margin-top:8px;" onclick="toggleDone('${item.id}');openStopById('${item.id}');">${done ? '✓ 已打卡逛完（点击取消）' : '☆ 标记此站已逛完'}</button>`;
+  }
+
+  document.getElementById('sheetBody').innerHTML = html;
+  backdrop.classList.add('open');
+  sheet.classList.add('open');
+}
+
+window.toggleDone = function(id) {
+  if (STATE.done.has(id)) STATE.done.delete(id); else STATE.done.add(id);
+  saveDone();
+  renderMarkers();
+  renderRail();
+  renderPlan();
+};
+
+// ==================== GPS LIVE TRACKING ====================
+let gpsDot = null, gpsCircle = null;
+const gpsBtn = document.getElementById('gpsBtn');
+const gpsToast = document.getElementById('gpsToast');
+
+function showToast(msg, ms = 3200) {
+  gpsToast.textContent = msg;
+  gpsToast.classList.add('show');
+  if (ms > 0) setTimeout(() => gpsToast.classList.remove('show'), ms);
+}
+
+gpsBtn.onclick = () => {
+  if (!navigator.geolocation) { showToast('当前浏览器不支持 GPS 定位'); return; }
+  if (STATE.gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(STATE.gpsWatchId);
+    STATE.gpsWatchId = null;
+    gpsBtn.classList.remove('gps-on');
+    gpsBtn.textContent = '📍 我在哪';
+    if (gpsDot) { map.removeLayer(gpsDot); map.removeLayer(gpsCircle); gpsDot = null; }
+    showToast('已关闭实时定位');
+    return;
+  }
+  showToast('正在获取手机 GPS 位置...', 0);
+  gpsBtn.classList.add('gps-on');
+  gpsBtn.textContent = '📍 定位中';
+  let firstFix = true;
+  STATE.gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude, acc = pos.coords.accuracy;
+    STATE.userPos = { lat, lon };
+    gpsBtn.textContent = '📍 定位开';
+    if (!gpsDot) {
+      gpsCircle = L.circle([lat, lon], { radius: Math.min(acc, 80), color: '#0284C7', fillColor: '#38BDF8', fillOpacity: 0.2, weight: 1 }).addTo(map);
+      gpsDot = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: '#0284C7', fillOpacity: 1 }).addTo(map);
+    } else {
+      gpsDot.setLatLng([lat, lon]); gpsCircle.setLatLng([lat, lon]);
+    }
+    if (firstFix) {
+      firstFix = false;
+      map.setView([lat, lon], 16, { animate: true });
+      const dNolita = haversineM(lat, lon, 40.7226, -73.9958);
+      showToast(dNolita < 2000 ? `已定位！距 Nolita 核心约 ${dNolita}m` : `已定位！已计算各店实时距离`);
+    }
+    renderRail();
+  }, err => {
+    gpsBtn.classList.remove('gps-on');
+    gpsBtn.textContent = '📍 我在哪';
+    STATE.gpsWatchId = null;
+    showToast('无法获取定位：请在手机浏览器允许位置权限');
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
+};
+
+// ==================== TIMELINE VIEW ====================
+function renderPlan() {
+  const c = document.getElementById('planContainer');
+  let html = `<div class="hero">
+    <h2>🛍️ 12月21日（周一）MoMA + Nolita 全天实操路线</h2>
+    <p>先趁 10:30 开门第一波轻装看 2 小时 MoMA，下午 13:00–16:15 沿「日系精致器物 → 文创手账 → 纽约极细金饰 → 可爱实用小物」单向漫步 Nolita，零折返、全员周一营业！</p>
+    <div class="hero-tags">
+      <span class="htag">🏛️ MoMA 10:30–12:30</span>
+      <span class="htag">🚇 地铁直达 15分钟</span>
+      <span class="htag">🚶 Nolita 步行仅 2.1km</span>
+      <span class="htag">🎀 偏爱日系/精致可爱</span>
+    </div>
+  </div>`;
+
+  // Group stops by phase
+  const phases = new Map();
+  D.stops.forEach(st => {
+    if (!phases.has(st.phase)) phases.set(st.phase, []);
+    phases.get(st.phase).push(st);
+  });
+
+  phases.forEach((items, title) => {
+    html += `<div class="phase-card"><div class="phase-head">${title}</div>`;
+    items.forEach(st => {
+      const done = STATE.done.has(st.id);
+      const walkLine = st.walkFromPrev
+        ? (st.walkFromPrev.label ? st.walkFromPrev.label : `🚶 距上一站步行 ${st.walkFromPrev.dist_m}m（约 ${st.walkFromPrev.dur_min} 分钟）`)
+        : '';
+      html += `<div class="tl-row${done ? ' done' : ''}">
+        <button class="chk${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓' : ''}</button>
+        <div class="tl-body">
+          <div class="tl-top">
+            <div class="tl-name">${st.order === 0 ? '🏛️' : st.order + '.'} ${st.name}</div>
+            <span class="tl-time">${st.time}</span>
+          </div>
+          ${walkLine ? `<div class="tl-walk">${walkLine}</div>` : ''}
+          <div style="font-size:11px;color:var(--ink3);margin-bottom:4px;">${st.addr.split(',')[0]} · ${st.hours}</div>
+          <div class="tl-desc">${st.desc}</div>
+          <ul class="tl-picks">${st.picks.map(p => `<li>${p}</li>`).join('')}</ul>
+          <div class="tl-btns">
+            <button class="mini-btn rose" onclick="jumpToMap('${st.id}')">📍 地图看位置</button>
+            <a class="mini-btn blue" href="${appleMapsUrl(st)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+            <a class="mini-btn blue" href="${googleMapsUrl(st)}" target="_blank" rel="noopener">🗺️ Google 导航</a>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `<div class="tip-box">
+    <h4>✨ 备选收官方案（如果更想逛少女发饰 & 独立书店）</h4>
+    <p>逛完第 ⑧ 站 <strong>MoMA Design Store（81 Spring St）</strong> 后，不往南去 Baggu，改为直接沿 Spring St 向西走 3 分钟逛 <strong>Mûre + Grand（155 Spring St）</strong> 挑可爱鲨鱼夹/串珠包，再拐去 <strong>McNally Jackson SoHo（134 Prince St）</strong> 逛独立书店收尾！（可在地图页点亮「✨ 备选书店收官线」查看紫色虚线）</p>
+  </div>
+  <div class="tip-box">
+    <h4>⚠️ 周一（12月21日）实用贴士</h4>
+    <p>① 著名日系手作店 <strong>Nālata Nālata</strong> 周一公休，已自动避开；② 纽约 12 月下旬 <strong>16:30 即天黑</strong>，逛完 ⑫ Baggu 正好亮起圣诞街灯，步行 5 分钟内满街都是 Nolita/SoHo 优质晚餐（如 Raku 日式乌冬、Rubirosa、Thai Diner）；③ 如想多逛一处纯日系动漫手账圣地，上午看 MoMA 前后步行 12 分钟可顺逛 Bryant Park 旁 <strong>纪伊国屋书店（Kinokuniya）</strong> B1 层。</p>
+  </div>`;
+
+  c.innerHTML = html;
+}
+
+window.jumpToMap = function(id) {
+  switchTab('map');
+  setTimeout(() => focusStop(id, true), 80);
+};
+
+// ==================== ALL SHOPS VIEW ====================
+function renderShops() {
+  const c = document.getElementById('shopsContainer');
+  const all = [
+    ...D.stops.map(s => ({ ...s, isBonus: false })),
+    ...D.bonus.map(b => ({ ...b, isBonus: true }))
+  ].filter(x => STATE.shopCat === 'all' || x.cat === STATE.shopCat);
+
+  let html = '';
+  all.forEach(it => {
+    const ob = openBadge(it);
+    const badgeTxt = it.isBonus ? it.tag : (it.order === 0 ? '上午起点' : `主线第 ${it.order} 站`);
+    html += `<div class="phase-card" style="padding:11px 13px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <span class="num-pill cat-${it.cat}">${badgeTxt}</span>
+          <span class="open-pill ${ob.cls}">${ob.text}</span>
+        </div>
+        <span style="font-size:11px;color:var(--ink3);">${it.hours.split('（')[0]}</span>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--ink);">${it.name}</div>
+      <div style="font-size:11.5px;color:var(--ink3);margin-bottom:5px;">${it.en} · ${it.addr.split(',')[0]}</div>
+      <div style="font-size:12.5px;color:var(--ink2);margin-bottom:8px;">${it.desc}</div>
+      <div class="tl-btns">
+        <button class="mini-btn rose" onclick="${it.isBonus ? `jumpToBonus('${it.id}')` : `jumpToMap('${it.id}')`}">📍 地图定位</button>
+        <a class="mini-btn blue" href="${appleMapsUrl(it)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+        <a class="mini-btn blue" href="${googleMapsUrl(it)}" target="_blank" rel="noopener">🗺️ Google 导航</a>
+      </div>
+    </div>`;
+  });
+  c.innerHTML = html;
+}
+
+window.jumpToBonus = function(id) {
+  const b = D.bonus.find(x => x.id === id);
+  if (!b) return;
+  switchTab('map');
+  setTimeout(() => {
+    map.setView([b.lat - 0.0006, b.lon], 17, { animate: true });
+    openDetail(b, true);
+  }, 80);
+};
+
+// ==================== CONTROLS & TABS ====================
+function switchTab(tab) {
+  STATE.tab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'map') setTimeout(() => map.invalidateSize(), 60);
+  if (tab === 'plan') renderPlan();
+  if (tab === 'shops') renderShops();
+}
+
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.querySelectorAll('#mapFilterBar .chip[data-cat]').forEach(ch => {
+  ch.onclick = () => {
+    STATE.cat = ch.dataset.cat;
+    document.querySelectorAll('#mapFilterBar .chip[data-cat]').forEach(x => x.classList.toggle('active', x === ch));
+    renderMarkers();
+    renderRail();
+  };
+});
+
+document.getElementById('altToggle').onclick = function() {
+  STATE.showAlt = !STATE.showAlt;
+  this.classList.toggle('alt-on', STATE.showAlt);
+  if (STATE.showAlt) altLine.addTo(map); else map.removeLayer(altLine);
+  fitNolita();
+};
+
+document.getElementById('scopeToggle').onclick = function() {
+  if (STATE.showMoMA) fitNolita(); else fitAllWithMoMA();
+};
+document.getElementById('fitBtn').onclick = fitNolita;
+
+document.querySelectorAll('#shopFilterBar .chip[data-sc]').forEach(ch => {
+  ch.onclick = () => {
+    STATE.shopCat = ch.dataset.sc;
+    document.querySelectorAll('#shopFilterBar .chip[data-sc]').forEach(x => x.classList.toggle('active', x === ch));
+    renderShops();
+  };
+});
+
+// Boot: show full Nolita 12-stop route cleanly and center Stop 1 in bottom rail
+saveDone();
+renderMarkers();
+renderRail();
+fitNolita();
+setTimeout(() => {
+  const card = rail.querySelector('.stop-card[data-id="lacabra"]');
+  if (card) {
+    suppressScrollSync = true;
+    rail.scrollLeft = Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2);
+    setTimeout(() => { suppressScrollSync = false; }, 200);
+  }
+}, 80);
+
+// Optional URL hash deep-link for verification (#tab=plan / #tab=shops / #stop=kinto)
+if (location.hash) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('tab')) switchTab(p.get('tab'));
+  if (p.get('alt') === '1') document.getElementById('altToggle').click();
+  if (p.get('stop')) setTimeout(() => openStopById(p.get('stop')), 250);
+}
+</script>
+</body>
+</html>
