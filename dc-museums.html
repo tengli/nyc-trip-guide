@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>12/22 DC双馆导览 · 国立美术馆西馆 & 亚洲艺术馆（西馆+东馆）</title>
-  <meta name="description" content="12/22 华盛顿国立美术馆西馆（NGA）与史密森尼亚洲艺术博物馆（弗利尔西馆 + 萨克勒东馆）交互式楼层平面图与实测在展名作导览" />
+  <title>12/22 DC三馆导览 · 国会图书馆 & 国立美术馆西馆 & 亚洲艺术馆</title>
+  <meta name="description" content="12/22 华盛顿国会图书馆（托马斯·杰斐逊大楼）、国立美术馆西馆（NGA）与史密森尼亚洲艺术博物馆（弗利尔西馆 + 萨克勒东馆）交互式楼层平面图与实测在展名作导览" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -80,6 +80,7 @@
       display: grid;
       grid-template-columns: minmax(330px, 34%) minmax(160px, 16%) 1fr;
       height: calc(100vh - 40px);
+      height: calc(100dvh - 40px);
       width: 100%;
       overflow: hidden;
     }
@@ -96,27 +97,36 @@
 
     .museum-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       border-bottom: 2px solid #0B0F1A;
       background: #F5F6FA;
       flex-shrink: 0;
     }
     .museum-btn {
-      padding: 10px 12px;
+      padding: 8px 9px;
       text-align: left;
-      font-size: 12px;
+      font-size: 11.5px;
+      line-height: 1.25;
       font-weight: 800;
       border: none;
       cursor: pointer;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
       background: #F5F6FA;
       color: #0B0F1A;
       transition: background 0.15s, color 0.15s;
     }
-    .museum-btn:first-child { border-right: 1.5px solid #0B0F1A; }
+    .museum-btn > span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .museum-btn:not(:last-child) { border-right: 1.5px solid #0B0F1A; }
     .museum-btn:hover { background: #E8ECF8; }
     .museum-btn.active {
       background: #0B0F1A;
@@ -124,8 +134,10 @@
     }
     .museum-btn .mono-tag {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      opacity: 0.78;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.72;
+      white-space: nowrap;
     }
 
     .sidebar-header {
@@ -927,6 +939,15 @@
         width: 34px;
         font-size: 11px;
       }
+      .mobile-venue-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 2px solid #0B0F1A;
+        background: #F5F6FA;
+      }
+      .left-panel .museum-switch {
+        display: none;
+      }
       .left-panel {
         order: 3;
         height: auto;
@@ -938,6 +959,11 @@
         overflow: visible;
       }
     }
+    @media (min-width: 961px) {
+      .mobile-venue-bar {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -946,23 +972,43 @@
     <nav class="trip-nav-links" aria-label="Trip Guide Navigation">
       <a class="trip-pill" href="index.html">🛍️ 12/21 Nolita</a>
       <a class="trip-pill" href="dc.html">🇺🇸 12/22 华盛顿</a>
-      <a class="trip-pill active" href="dc-museums.html">🖼️ DC双馆导览</a>
+      <a class="trip-pill active" href="dc-museums.html">🖼️ DC三馆导览</a>
       <a class="trip-pill" href="met.html">🏛️ 大都会</a>
     </nav>
     <div class="trip-nav-meta">12/22 实测在展版</div>
   </header>
 
+  <!-- Mobile Top 3-Venue Switcher (shown on <=960px above floor selector & map) -->
+  <div class="mobile-venue-bar" aria-label="Switch Museum">
+    <button type="button" data-museum-btn="loc" class="museum-btn active" onclick="switchMuseum('loc')">
+      <span data-i18n="museumLocShort">📚 国会图书馆</span>
+      <span class="mono-tag">LOC · 10:00</span>
+    </button>
+    <button type="button" data-museum-btn="nga" class="museum-btn" onclick="switchMuseum('nga')">
+      <span data-i18n="museumNgaShort">🏛️ 国立美术馆</span>
+      <span class="mono-tag">NGA · 13:08</span>
+    </button>
+    <button type="button" data-museum-btn="freer" class="museum-btn" onclick="switchMuseum('freer')">
+      <span data-i18n="museumFreerShort">🏺 亚洲艺术馆</span>
+      <span class="mono-tag">NMAA 西+东</span>
+    </button>
+  </div>
+
   <div id="app" class="app-shell">
     <!-- LEFT SIDEBAR -->
     <aside class="left-panel">
       <div class="museum-switch">
-        <button id="btn-museum-nga" class="museum-btn active" onclick="switchMuseum('nga')">
-          <span data-i18n="museumNgaShort">🏛️ 国立美术馆西馆</span>
-          <span class="mono-tag">NGA</span>
+        <button id="btn-museum-loc" type="button" data-museum-btn="loc" class="museum-btn active" onclick="switchMuseum('loc')">
+          <span data-i18n="museumLocShort">📚 国会图书馆</span>
+          <span class="mono-tag">LOC · 10:00</span>
         </button>
-        <button id="btn-museum-freer" class="museum-btn" onclick="switchMuseum('freer')">
-          <span data-i18n="museumFreerShort">🏺 亚洲艺术馆 西+东</span>
-          <span class="mono-tag">NMAA</span>
+        <button id="btn-museum-nga" type="button" data-museum-btn="nga" class="museum-btn" onclick="switchMuseum('nga')">
+          <span data-i18n="museumNgaShort">🏛️ 国立美术馆</span>
+          <span class="mono-tag">NGA · 13:08</span>
+        </button>
+        <button id="btn-museum-freer" type="button" data-museum-btn="freer" class="museum-btn" onclick="switchMuseum('freer')">
+          <span data-i18n="museumFreerShort">🏺 亚洲艺术馆</span>
+          <span class="mono-tag">NMAA 西+东</span>
         </button>
       </div>
 
@@ -1051,12 +1097,13 @@
   <script>
     // =========================================================================
     // LIVE-VERIFIED DEC 22, 2026 EXHIBITION & GALLERY DATA
-    // Verified against nga.gov & asia.si.edu for Tuesday, Dec 22, 2026
+    // Verified against loc.gov, nga.gov & asia.si.edu for Tuesday, Dec 22, 2026
     // =========================================================================
     const I18N = {
       zh: {
-        museumNgaShort: '🏛️ 国立美术馆西馆',
-        museumFreerShort: '🏺 亚洲艺术馆 西+东',
+        museumLocShort: '📚 国会图书馆',
+        museumNgaShort: '🏛️ 国立美术馆',
+        museumFreerShort: '🏺 亚洲艺术馆',
         tabs: { onview: '展出中', rare: '稀有', highlights: '名作', route: '路线', amenities: '设施' },
         langBtn: 'English',
         verifiedLabel: '12/22 实况核验',
@@ -1069,22 +1116,24 @@
         backToList: '← 返回展区列表',
         onViewBadge: '12/22 在展',
         rareBadge: '极其稀有',
-        offViewTitle: '⚠️ 明天实况提醒（避坑必看）',
+        offViewTitle: '⚠️ 12/22 实况提醒（避坑必看）',
         checkArtwork: '打卡已看',
         checkedArtwork: '✓ 已打卡',
         officialLink: '官方藏品页 ↗',
-        roomArtworks: '本厅 12/22 实测在展名作',
+        roomArtworks: '本厅 12/22 实测在展国宝/亮点',
         viewingTip: '看展提示',
-        searchEmpty: '未找到匹配展厅或作品，试试搜“达·芬奇”、“孔雀厅”、“卢浮宫”、“藏传”或“青铜”。',
+        searchEmpty: '未找到匹配展厅或藏品，试试搜“古登堡”、“独立宣言”、“1507”、“达·芬奇”、“孔雀厅”或“卢浮宫”。',
         routeStart: '推荐极速精华动线',
         clickRoomHint: '点击地图展厅查看详介与打卡',
+        zoneColLoc: '楼层切换 (3F)',
         zoneColNga: '展区 / 楼层',
         zoneColFreer: '西馆 / 东馆 B1',
         checkedProgress: '已打卡'
       },
       en: {
-        museumNgaShort: '🏛️ NGA West Bldg',
-        museumFreerShort: '🏺 Asian Art (W+E)',
+        museumLocShort: '📚 Lib. Congress',
+        museumNgaShort: '🏛️ NGA West',
+        museumFreerShort: '🏺 Asian Art',
         tabs: { onview: 'On View', rare: 'Rare', highlights: 'Masterpieces', route: 'Route', amenities: 'Amenities' },
         langBtn: '中文',
         verifiedLabel: 'Verified Dec 22',
@@ -1097,15 +1146,16 @@
         backToList: '← Back to overview',
         onViewBadge: 'On View 12/22',
         rareBadge: 'Ultra Rare',
-        offViewTitle: '⚠️ Tomorrow Live Alerts (Dec 22)',
+        offViewTitle: '⚠️ Live Alerts (Dec 22)',
         checkArtwork: 'Mark Seen',
         checkedArtwork: '✓ Seen',
         officialLink: 'Official Record ↗',
         roomArtworks: 'Verified On View (Dec 22)',
         viewingTip: 'Viewing Tip',
-        searchEmpty: 'No matching gallery or artwork. Try "Vermeer", "Peacock", "Louvre", "Tibetan", or "Bronze".',
+        searchEmpty: 'No matching gallery or treasure. Try "Gutenberg", "Declaration", "1507", "Vermeer", "Peacock", or "Louvre".',
         routeStart: 'Zero-Backtrack Highlights Route',
         clickRoomHint: 'Click any gallery on the map for details',
+        zoneColLoc: 'Floors (GF–2F)',
         zoneColNga: 'Wings / Floors',
         zoneColFreer: 'West & East B1',
         checkedProgress: 'Seen'
@@ -1113,6 +1163,193 @@
     };
 
     const MUSEUMS = {
+      loc: {
+        id: 'loc',
+        title: { zh: '美国国会图书馆 · 杰斐逊大楼', en: 'Library of Congress · Jefferson Bldg' },
+        subtitle: {
+          zh: '10:00 预约时段核心动线（约 85 分钟）：1F 中央大厅 & 古登堡圣经 → 2F 主阅览室观景台、250 周年《独立宣言》手稿、11/19 新开 1507 美洲地图展厅与杰斐逊藏书 → 底层格什温厅。',
+          en: '10:00 AM timed-entry loop (~85 min): 1F Great Hall & Gutenberg Bible → 2F Reading Room Overlook, America 250 Declaration Draft, brand-new Kislak 1507 Map & Jefferson\'s Library → GF Gershwin Room.'
+        },
+        hours: { zh: '12/22 周二 10:00–17:00（10:00 已约门票）', en: 'Tue 12/22 10:00–17:00 (10:00 Pass)' },
+        searchPlaceholder: { zh: '搜古登堡、主阅览室、独立宣言、1507地图、杰斐逊、格什温', en: 'Search Gutenberg, Reading Room, Declaration, 1507 Map, Jefferson, Gershwin' },
+        verifyNote: {
+          zh: '已核查 loc.gov 12/22 实况：250周年《独立宣言的承诺》大展与 11/19 刚开幕的 Kislak 美洲古文明展厅（1507 地图）均在 2F 开放；2F 无游客洗手间！',
+          en: 'Verified Dec 22 on loc.gov: America 250 "The Declaration\'s Promise" & brand-new Kislak Gallery (1507 Map, opened Nov 19) are both open on 2F; no public restrooms on 2F!'
+        },
+        offViewAlerts: [
+          {
+            zh: '🚪 入口防迷路：10:00 预约请提前 15 分钟（09:45）到 1st St SE 西侧宏伟大台阶正下方的「底层西门（Ground Floor West）」最左侧安检通道，不要爬外侧高台阶！',
+            en: 'Entry Tip: Arrive ~09:45 at the Ground Floor West Main Entrance (underneath the grand exterior stairs on 1st St SE, leftmost door)—do NOT climb the exterior stone steps!'
+          },
+          {
+            zh: '📸 阅览室 & 密涅瓦规矩：1F 主阅览室地面层仅限持证研究员进入，普通游客一律上 2F 观景台（MRR）透过玻璃俯拍（关闪光灯、保持静音）；拍密涅瓦马赛克严禁停在楼梯台阶上！',
+            en: 'Photo Rules: The 1F Main Reading Room floor is researcher-only—visitors view from the 2F Visitor Gallery (MRR, no flash, quiet). Do NOT stop on stairs to photograph the Minerva Mosaic!'
+          },
+          {
+            zh: '🚻 洗手间 & 存包必知：2F 展厅层没有公共无障碍洗手间！请入馆后直接在底层问讯处后方先用洗手间并免费寄存厚羽绒服/大包（1F 大厅旁仅有一间小型女洗手间）。',
+            en: 'Restrooms & Coat Check: There are NO public accessible restrooms on the 2nd Floor! Use the Ground Floor restrooms & free Cloakroom right behind the Main Info Desk upon arrival.'
+          }
+        ],
+        zones: [
+          { id: 'all', code: '全馆', codeEn: 'ALL', label: { zh: '2F 核心图 & 3层全览', en: '2F Core Map & All 3F' }, desc: { zh: '右侧默认展示国宝最密集的 2F 平面图（阅览室观景台 + 独立宣言 + 1507 地图 + 杰斐逊藏书），下方列出全部 3 层 13 处必看点位。', en: 'Map shows the centerpiece 2nd Floor (Reading Room, Declaration, 1507 Map, Jefferson\'s Library); sidebar lists all 13 verified stops across GF–2F.' }, floor: 'second', count: 13 },
+          { id: 'second', code: '2F 层', codeEn: '2ND FL', label: { zh: '二层国宝 & 阅览室', en: '2F Treasures & Dome' }, desc: { zh: '最重磅楼层（约 50 分钟）：密涅瓦马赛克、主阅览室八角穹顶观景台、建国 250 周年《独立宣言》真迹、11/19 新开 1507 美洲地图厅与杰斐逊藏书。', en: 'Blockbuster floor (~50 min): Minerva Mosaic, Main Reading Room Overlook, America 250 Declaration Draft, brand-new Kislak 1507 Map & Jefferson\'s Library.' }, floor: 'second', count: 7 },
+          { id: 'first', code: '1F 层', codeEn: '1ST FL', label: { zh: '中央大厅 & 古登堡', en: '1F Great Hall & Bibles' }, desc: { zh: '约 20 分钟：1897 年意式文艺复兴大理石中央大厅、全球仅存 3 套完整羊皮纸《古登堡圣经》、美因茨巨型手抄圣经、馆长礼仪室与官方书店。', en: '~20 min: 1897 marble Great Hall, one of 3 perfect vellum Gutenberg Bibles, Giant Bible of Mainz, Ceremonial Office & Library Shop.' }, floor: 'first', count: 4 },
+          { id: 'ground', code: '底层', codeEn: 'GROUND', label: { zh: '西门入口 & 格什温厅', en: 'Entry, Coats & Gershwin' }, desc: { zh: '约 10 分钟：1st St SE 西门安检验票、免费存包与无障碍洗手间；离馆前顺路 6 分钟看格什温兄弟钢琴与手稿展厅，出门过街即国会大厦。', en: '~10 min: West Main Entrance security, free cloakroom & restrooms; quick 6-min Gershwin piano/manuscript room before crossing 1st St to the Capitol.' }, floor: 'ground', count: 2 }
+        ],
+        rooms: [
+          {
+            id: 'GF-ENT', code: 'GF-ENT', zone: 'ground', floor: 'ground', kind: 'room',
+            title: { zh: '底层西门安检入口 · 存包处 & 洗手间', en: 'West Main Entrance · Cloakroom & Restrooms' },
+            summary: { zh: '位于 1st St SE 外侧石阶正下方，10:00 门票扫码安检入馆；问讯处背后紧邻免费存包处与全馆最完备的无障碍洗手间。', en: 'Located underneath the exterior stairs on 1st St SE for 10:00 pass screening. Main Info Desk, free Cloakroom, and accessible restrooms sit directly behind.' },
+            tip: { zh: '强烈建议入馆先免费寄厚大衣并去洗手间（2F 没有无障碍公厕！），再走中央大厅楼梯或南侧上行电梯去 1F。', en: 'Drop winter coats at the free Cloakroom and use the restrooms right here (no public accessible restrooms on 2F!), then head up to 1F.' },
+            artworks: [
+              { id: 'loc-gf-1', title: { zh: '1897 托马斯·杰斐逊大楼西门门厅', en: '1897 Jefferson Building Ground Foyer' }, artist: 'Smithmeyer, Pelz & Casey', year: '1897', rare: false, highlight: false, note: { zh: '华盛顿公认最华丽的镀金时代布杂艺术公共建筑，免费领中文/英文折页地图后上楼。', en: 'Washington\'s most opulent Gilded Age Beaux-Arts monument; pick up a paper map at the Info Desk.' }, url: 'https://www.loc.gov/visit/' }
+            ]
+          },
+          {
+            id: 'GH-1F', code: 'GH-1F', zone: 'first', floor: 'first', kind: 'star',
+            title: { zh: '中央大厅 · 大理石双楼梯与黄道十二宫', en: 'Great Hall · Grand Staircases & Zodiac Floor' },
+            summary: { zh: '75 英尺高彩色玻璃天窗、意大利白大理石拱廊、黄铜镶嵌十二星座地砖与对称双翼大理石阶梯，是全美最奢华的公共大厅。', en: 'Soaring 75-ft stained-glass skylight, Italian marble colonnades, bronze zodiac floor inlays, and twin sculptural staircases.' },
+            tip: { zh: '最佳机位：站在地面中心太阳黄铜徽章处仰拍穹顶，以及站在东侧拱廊正中拍对称双大理石阶梯！', en: 'Best shots: stand on the central brass sun medallion looking straight up, and shoot the symmetrical marble twin stairs from the east arcade.' },
+            artworks: [
+              { id: 'loc-gh-1', title: { zh: '中央大厅大理石拱廊、彩玻穹顶与青铜火炬雕塑', en: 'Great Hall Marble Arches, Skylight & Bronze Putti' }, artist: 'Philip Martiny & 40+ American Artists', year: '1897', rare: false, highlight: true, note: { zh: '楼梯扶手上的小天使雕像分别代表人类职业与世界各大洲，细节繁复到惊人。', en: 'Marble staircase balusters feature charming putti symbolizing professions and continents.' }, url: 'https://www.loc.gov/visit/tours/' }
+            ]
+          },
+          {
+            id: 'LJ-100', code: 'LJ-100', zone: 'first', floor: 'first', kind: 'star',
+            title: { zh: '古登堡圣经 & 美因茨巨型手抄圣经', en: 'Gutenberg Bible & Giant Bible of Mainz' },
+            summary: { zh: '1F 中央大厅东侧南廊并排展出两部 1450 年代同一城市诞生的镇馆奇书：人类活字印刷术开山之作《古登堡圣经》与中世纪手抄艺术绝唱《美因茨巨型圣经》！', en: 'Displayed side by side in the 1F Great Hall: the birth of movable-type printing (Gutenberg Bible, c. 1455) right beside the summit of medieval hand illumination (Giant Bible of Mainz, 1452–53).' },
+            tip: { zh: '把两只恒温木柜对比着看最震撼：左/一侧是纯手工金箔彩绘花边与手写哥特字，另一侧是仅隔三年诞生、奠定现代文明的金属活字印刷！', en: 'Compare both climate-controlled cases side by side: breathtaking hand-gilded borders vs. the crisp movable-type revolution born in the very same town three years later!' },
+            artworks: [
+              { id: 'loc-bible-1', title: { zh: '古登堡圣经（全羊皮纸三卷完整本）', en: 'Gutenberg Bible (Complete Vellum Copy)' }, artist: 'Johannes Gutenberg · Mainz', year: 'c. 1455', rare: true, highlight: true, note: { zh: '全世界仅存 3 套完美无缺的羊皮纸本之一！西方活字印刷术的起点，国会图书馆头号国宝。', en: 'One of only THREE perfect complete copies on vellum left in the entire world!' }, url: 'https://www.loc.gov/exhibits/gutenberg-bible/' },
+              { id: 'loc-bible-2', title: { zh: '美因茨巨型手抄彩绘圣经', en: 'Giant Bible of Mainz (Illuminated Manuscript)' }, artist: 'Mainz Scribes & Illuminators', year: '1452–1453', rare: true, highlight: true, note: { zh: '历时 15 个月纯手工书写并绘满奇花异鸟与狩猎边饰，与古登堡圣经形成跨时代绝妙对照。', en: 'Hand-copied over 15 months with dazzling illuminated botanical & wildlife borders.' }, url: 'https://www.loc.gov/exhibits/gutenberg-bible/' }
+            ]
+          },
+          {
+            id: 'LCO', code: 'LCO', zone: 'first', floor: 'first', kind: 'room',
+            title: { zh: '馆长礼仪办公室（1F 东廊北侧）', en: "Librarian's Ceremonial Office (1F East North)" },
+            summary: { zh: '1897 年原貌保留的胡桃木精雕壁板、鎏金拱顶壁画与深红丝绒礼仪办公室，可透过木护栏一览全貌。', en: 'Ornate 1897 ceremonial office with hand-carved walnut paneling, gilded vault murals, and historic furnishings viewable from the doorway.' },
+            tip: { zh: '紧邻中央大厅东侧北端，看完古登堡圣经顺路走 30 秒瞄一眼即可，不用多耽搁。', en: 'Just 30 seconds north of the Gutenberg Bible along the Great Hall arcade—an effortless 1-minute peek.' },
+            artworks: [
+              { id: 'loc-lco-1', title: { zh: '1897 国会图书馆馆长礼仪室原貌', en: "1897 Librarian's Ceremonial Office" }, artist: 'Edward Pearce Casey', year: '1897', rare: false, highlight: false, note: { zh: '展示镀金时代美国国会图书馆最高级别的室内装饰工艺。', en: 'Showcases peak Gilded Age woodwork and allegorical ceiling paintings.' }, url: 'https://www.loc.gov/visit/' }
+            ]
+          },
+          {
+            id: 'SHOP', code: 'SHOP', zone: 'first', floor: 'first', kind: 'room',
+            title: { zh: '官方书店（北厅家庭壁画 & 南厅抒情诗厅）', en: 'Library Shop (North Family & South Lyric Halls)' },
+            summary: { zh: '横跨 1F 中央大厅南北两翼的历史壁画廊，陈列国会图书馆独家文创、独立宣言/建国 250 周年纪念品、古登堡书签与精装画册。', en: 'Spans the Great Hall North (Family Room) and South (Lyric Poetry Room) beneath luminous murals, offering exclusive literary & America 250 gifts.' },
+            tip: { zh: '逛完 2F 下楼时顺路进南厅逛 5 分钟最顺手，抬头别忘了看墙上的《抒情诗》壁画！', en: 'Save this for your way down from 2F—and don\'t forget to look up at the Lyric Poetry murals overhead.' },
+            artworks: [
+              { id: 'loc-shop-1', title: { zh: '南北壁画廊 & 250 周年纪念文创书店', en: 'Allegorical Mural Corridors & Official Shop' }, artist: 'Charles Sprague Pearce & Henry Oliver Walker', year: '1897', rare: false, highlight: false, note: { zh: '华盛顿口碑极高的博物馆文创店，很适合顺手带金属书签或帆布袋。', en: 'One of DC\'s finest museum shops—great for bookmarks, totes, and America 250 keepsakes.' }, url: 'https://library-of-congress-shop.myshopify.com/' }
+            ]
+          },
+          {
+            id: 'MEZZ', code: 'MEZZ', zone: 'second', floor: 'second', kind: 'room',
+            title: { zh: '2F 大厅俯瞰回廊 & 2276 分子 DNA 胶囊', en: '2F Great Hall Mezzanine & DNA Time Capsule' },
+            summary: { zh: '登上 2F 环绕式大理石柱廊，是拍摄中央大厅全景的黄金制高点；东侧回廊（LJ-200-E）同时展出 2026 建国 250 周年彩蛋：分子合成 DNA 馆藏存储胶囊！', en: 'Wrap-around marble colonnade framing the iconic elevated vista of the Great Hall, plus the 2026 America 250 special display of Library treasures encoded in synthetic DNA (LJ-200-E).' },
+            tip: { zh: '抬头看 2F 拱廊天花板，上面绘满了历史上欧洲名门印刷商的精美「印刷商徽记（Printers\' Marks）」；东廊展柜里的 DNA 装置与费城 2276 年（美国建国 500 周年）时间胶囊是双胞胎！', en: 'Look up at the historic Printers\' Marks along the vaults, and spot the synthetic DNA capsule (identical twin to Philadelphia\'s 2276 America 500 time capsule) in LJ-200-E.' },
+            artworks: [
+              { id: 'loc-mezz-1', title: { zh: '2F 柱廊全景机位 & 印刷商徽记拱顶', en: "2F Mezzanine Vista & Printers' Marks Vaults" }, artist: 'Beaux-Arts Colonnade', year: '1897', rare: false, highlight: true, note: { zh: '比 1F 仰拍更具空间层次感的广角俯拍机位。', en: 'The premier wide-angle elevated photo vantage over the Great Hall.' }, url: 'https://www.loc.gov/visit/' },
+              { id: 'loc-mezz-2', title: { zh: '2026 特陈：合成 DNA 存储国会图书馆珍宝（LJ-200-E）', en: 'Library Treasures Stored on Synthetic DNA (LJ-200-E)' }, artist: 'America 250 Science Display', year: '2026', rare: true, highlight: true, note: { zh: '把《独立宣言》等国宝编码进合成 DNA 分子中保存数百年，与费城 2276 年开启的时间胶囊完全同款！', en: 'Molecular DNA data-storage twin of the device sealed in Philadelphia\'s 2276 time capsule.' }, url: 'https://www.loc.gov/exhibitions/' }
+            ]
+          },
+          {
+            id: 'MINERVA', code: 'MINERVA', zone: 'second', floor: 'second', kind: 'star',
+            title: { zh: '密涅瓦和平女神马赛克镶嵌画', en: 'Minerva of Peace Mosaic (Elihu Vedder)' },
+            summary: { zh: '矗立在通往主阅览室观景台阶梯正上方的巨幅威尼斯金箔玻璃马赛克：罗马智慧女神密涅瓦卸下战甲、手持象征人类知识分类的长卷。', en: 'Elihu Vedder\'s shimmering gold-and-Venetian-glass mosaic of Minerva, Roman goddess of wisdom, towering above the stairs to the Main Reading Room overlook.' },
+            tip: { zh: '⚠️ 官方严管：绝对不要停在楼梯台阶上拍照或滞留，保安会立刻提醒！站在 2F 东廊平地正中即可完美拍全幅。', en: 'Strict rule: do NOT pause or take photos while standing on the stairs! Frame your shot cleanly from the flat 2F east mezzanine corridor.' },
+            artworks: [
+              { id: 'loc-minerva-1', title: { zh: '密涅瓦和平女神金箔马赛克', en: 'Mosaic of Minerva of Peace' }, artist: 'Elihu Vedder (fabricated in Venice)', year: '1896', rare: false, highlight: true, note: { zh: '在意大利威尼斯用数万片彩色珐琅与金箔玻璃拼制后运抵华盛顿，光线照射下熠熠生辉。', en: 'Crafted in Venice from thousands of glass tesserae and gold leaf.' }, url: 'https://www.loc.gov/pictures/item/2007684255/' }
+            ]
+          },
+          {
+            id: 'MRR', code: 'MRR', zone: 'second', floor: 'second', kind: 'star',
+            title: { zh: '八角形主阅览室观景台 · 全馆第一机位', en: 'Main Reading Room Visitor Gallery (#1 View)' },
+            summary: { zh: '穿过密涅瓦阶梯进入玻璃静音观景台，瞬间俯瞰 160 英尺高宏伟八角穹顶、8 尊巨型青铜寓意雕像（哲学、艺术、历史、商业、宗教、科学、法律、诗歌）与同心圆红木书桌！', en: 'Step into the glass overlook for the single most iconic view in Washington: the 160-ft domed octagonal rotunda, 8 colossal bronze statues, and concentric mahogany reading desks.' },
+            tip: { zh: '紧贴玻璃静音拍摄可减少反光（务必关闭闪光灯与快门声）；抬头看穹顶正中布拉什菲尔德壁画《人类文明的演进》。', en: 'Hold your lens close to the glass (flash OFF, silent mode) to minimize glare, and look up at Edwin Blashfield\'s dome mural "Evolution of Civilization".' },
+            artworks: [
+              { id: 'loc-mrr-1', title: { zh: '八角穹顶主阅览室 & 八大知识青铜巨像', en: 'Main Reading Room Rotunda & 8 Bronze Statues' }, artist: 'Daniel Chester French, Bartlett & Blashfield', year: '1897', rare: true, highlight: true, note: { zh: '电影《国家宝藏 2》取景地！全世界公认最美图书馆阅览室之一，现场极度震撼。', en: 'Featured in "National Treasure: Book of Secrets"—one of the grandest reading rooms on Earth.' }, url: 'https://www.loc.gov/rr/main/' }
+            ]
+          },
+          {
+            id: 'N-KIS', code: 'N-KIS', zone: 'second', floor: 'second', kind: 'special',
+            title: { zh: '新展厅：早期美洲之声 · Kislak 展厅（1507 地图）', en: 'NEW: Voices of the Early Americas (Kislak Gallery)' },
+            specialUntil: { zh: '2026/11/19 刚全新开放！', en: 'Brand-New Gallery · Opened Nov 19, 2026!' },
+            summary: { zh: '一个月前刚全新揭幕的 2F 北翼常设重磅展厅！核心镇馆之宝是全球唯一存世的《1507 年瓦尔德泽米勒世界地图》（人类历史上第一张印有“America”名字的地图），以及 200+ 件玛雅、奥尔梅克、阿兹特克玉器与铭文重器！', en: 'Opened just last month on Nov 19, 2026! Showcases the ONLY surviving copy of the 1507 Waldseemüller World Map ("America\'s Birth Certificate") alongside 200+ Maya, Olmec, and Nahua treasures.' },
+            tip: { zh: '找地图左下角南美洲大陆上那个微小的拉丁词「AMERICA」——这是 1507 年它首次出现在世界地图上的历史瞬间！展台设计灵感来自中美洲阶梯金字塔。', en: 'Spot the tiny word "AMERICA" printed on South America in the 1507 map—the first time the name ever appeared on Earth! Notice the pyramid-terrace gallery design.' },
+            artworks: [
+              { id: 'loc-kis-1', title: { zh: '1507 瓦尔德泽米勒世界地图（“美洲出生证”）', en: '1507 Martin Waldseemüller World Map' }, artist: 'Martin Waldseemüller', year: '1507', rare: true, highlight: true, note: { zh: '全球唯一孤本！2003 年国会图书馆以 1000 万美元购入，首次将新大陆命名为“America”并绘出独立西半球。', en: 'The ONLY surviving copy on Earth! First map ever to name "America" and depict the Western Hemisphere.' }, url: 'https://www.loc.gov/exhibitions/voices-of-the-early-americas/' },
+              { id: 'loc-kis-2', title: { zh: '公元 681 年玛雅托图格罗铭文木盒 & 1531 纳瓦绘本', en: 'Maya Tortuguero Box (A.D. 681) & 1531 Huexotzinco Codex' }, artist: 'Classic Maya & Indigenous Nahua Masters', year: '681 / 1531', rare: true, highlight: true, note: { zh: '极罕见的古典期玛雅保存完好雕花木盒，以及墨西哥原住民 1531 年向殖民法庭呈交的彩色象形文字证词绘本。', en: 'Extraordinarily rare surviving carved Maya wooden box plus an indigenous pictorial legal codex from 1531.' }, url: 'https://www.loc.gov/exhibitions/voices-of-the-early-americas/' }
+            ]
+          },
+          {
+            id: 'NW-TR', code: 'NW-TR', zone: 'second', floor: 'second', kind: 'special',
+            title: { zh: '建国 250 周年大展：《独立宣言的承诺》珍宝厅', en: "America 250 Flagship: The Declaration's Promise" },
+            specialUntil: { zh: '250 周年特展 · 展至 2027/07/03', en: 'America 250 · Through Jul 3, 2027' },
+            summary: { zh: '位于 2F 西北翼鲁宾斯坦珍宝厅（Rubenstein Treasures Gallery）的 2026 美国建国 250 周年头号特展！亲眼直击托马斯·杰斐逊手写《独立宣言》原始草稿与林肯亲笔《葛底斯堡演说》真迹！', en: 'The Library\'s signature America 250 exhibition in the David M. Rubenstein Treasures Gallery—featuring Jefferson\'s handwritten "Original Rough Draught" of the Declaration and Lincoln\'s Gettysburg Address!' },
+            tip: { zh: '🔥 绝妙行程联动：这里看到的林肯亲笔《葛底斯堡演说》真迹，正好呼应你今晚 21:05 在林肯纪念堂石壁上看到的同一篇演说刻字！细看杰斐逊草稿上亚当斯与富兰克林的涂改笔迹！', en: 'Epic itinerary tie-in: Lincoln\'s handwritten Gettysburg Address here directly echoes the marble wall you\'ll see tonight at the Lincoln Memorial! Look for Adams & Franklin\'s handwritten edits on Jefferson\'s draft.' },
+            artworks: [
+              { id: 'loc-nw-1', title: { zh: '托马斯·杰斐逊亲笔《独立宣言》原始手稿（含亚当斯/富兰克林修改）', en: 'Jefferson\'s "Original Rough Draught" of the Declaration of Independence' }, artist: 'Thomas Jefferson, John Adams & Benjamin Franklin', year: 'June 1776', rare: true, highlight: true, note: { zh: '比国家档案馆的正式抄本更珍贵动人——能亲眼看到建国之父们逐字推敲、划掉重写的鲜活笔迹！', en: 'Even more intimate than the engrossed parchment—witness the Founders\' live cross-outs and marginal edits!' }, url: 'https://www.loc.gov/exhibitions/the-declarations-promise/' },
+              { id: 'loc-nw-2', title: { zh: '亚伯拉罕·林肯亲笔《葛底斯堡演说》手稿', en: "Abraham Lincoln's Handwritten Gettysburg Address" }, artist: 'Abraham Lincoln', year: 'Nov 1863', rare: true, highlight: true, note: { zh: '“民有、民治、民享”传世名篇手稿真迹，2026 建国 250 周年罕见公开展出！', en: 'Handwritten manuscript of "government of the people, by the people, for the people"—rarely on view!' }, url: 'https://www.loc.gov/exhibitions/the-declarations-promise/' },
+              { id: 'loc-nw-3', title: { zh: '1776 邓拉普首印独立宣言、杰斐逊古兰经 & 民权/《汉密尔顿》展品', en: '1776 Dunlap Broadside, Jefferson\'s Qur\'an & Civil Rights / Hamilton' }, artist: 'America 250 Curated Treasures', year: '1776–2026', rare: false, highlight: true, note: { zh: '贯穿 250 年的美国立国与文化史诗：从 1776 年 7 月 4 日夜首印单页到马丁·路德·金与音乐剧《汉密尔顿》。', en: 'Traces 250 years of the Declaration\'s global legacy—from the night of July 4, 1776 to MLK and Hamilton.' }, url: 'https://www.loc.gov/exhibitions/the-declarations-promise/' }
+            ]
+          },
+          {
+            id: 'SW-AFC', code: 'SW-AFC', zone: 'second', floor: 'second', kind: 'special',
+            title: { zh: '特展：美国民俗中心 50 周年《鲜活传承》', en: 'Special: "Alive in Many Hands" (Folklife at 50)' },
+            specialUntil: { zh: '展至 2028/01/08', en: 'Through Jan 8, 2028' },
+            summary: { zh: '位于 2F 西南长廊的 50 周年活态文化特展，通过乐器、手工艺、民间录音与食谱故事呈现多元美国社区的鲜活日常传统。', en: '50th-anniversary Southwest Gallery exhibition celebrating living American music, craft, dance, foodways, and community storytelling.' },
+            tip: { zh: '刚好在去往「杰斐逊私人藏书厅」的必经走廊上，边走边看 5 分钟就能无缝穿过去。', en: 'Sits right along the corridor to Thomas Jefferson\'s Library—an effortless 5-minute walk-through.' },
+            artworks: [
+              { id: 'loc-afc-1', title: { zh: 'Alive in Many Hands：美国民俗中心 50 年精选档案', en: '"Alive in Many Hands": American Folklife Center at 50' }, artist: 'American Folklife Center', year: '2026–2028', rare: false, highlight: false, note: { zh: '2026 年 9 月新开幕，声音档案与手工物件兼具温度。', en: 'Opened Sept 2026, rich with grassroots recordings, instruments, and craftwork.' }, url: 'https://www.loc.gov/exhibitions/' }
+            ]
+          },
+          {
+            id: 'SW-TJL', code: 'SW-TJL', zone: 'second', floor: 'second', kind: 'star',
+            title: { zh: '托马斯·杰斐逊私人藏书厅（6,487 册环形书阵）', en: "Thomas Jefferson's Library (6,487-Volume Circle)" },
+            summary: { zh: '1814 年英军焚毁华盛顿国会大厦后，杰斐逊将自己毕生珍藏的 6,487 册私人藏书售予国会重建图书馆。展厅以震撼的双层圆形玻璃木书架完整复原他的知识分类体系！', en: 'Circular wood-and-glass recreation of the 6,487-volume personal library Jefferson sold to Congress in 1815 after the British burned the Capitol—organized by Memory, Reason, and Imagination.' },
+            tip: { zh: '🔍 书脊上的色带暗藏玄机：绿色丝带 = 杰斐逊本人摸过的原版书！金色丝带 = 后来按同版补齐的替代本！透明空槽 = 1851 年火灾失传、至今仍在全美寻觅的缺本！', en: 'Color-coded ribbon secret: GREEN ribbon = original Jefferson copy; GOLD ribbon = matching period replacement; clear plexiglass placeholder = still missing since the 1851 fire!' },
+            artworks: [
+              { id: 'loc-tjl-1', title: { zh: '杰斐逊 1815 年奠基私人藏书环形陈列（记忆/理性/想象）', en: "Thomas Jefferson's 1815 Founding Library" }, artist: 'Thomas Jefferson (Baconian System)', year: '1815', rare: true, highlight: true, note: { zh: '从建筑学、葡萄酒农艺、拉丁史学到多语种辞典，堪称启蒙时代人类百科全书大脑的实体化！', en: 'Architecture, viticulture, law, philosophy, and languages—the Enlightenment mind made physical.' }, url: 'https://www.loc.gov/exhibits/thomas-jeffersons-library/' }
+            ]
+          },
+          {
+            id: 'GF-GER', code: 'GF-GER', zone: 'ground', floor: 'ground', kind: 'star',
+            title: { zh: '底层彩蛋：乔治与艾拉·格什温音乐展厅', en: 'Ground Floor Gem: George & Ira Gershwin Room' },
+            summary: { zh: '藏在底层西北廊的精致小众宝藏厅（Here to Stay），原汁原味展出《蓝色狂想曲》作曲家乔治·格什温的施坦威三角钢琴、创作书桌、歌词打字机与兄弟俩亲笔画的油画自画像！', en: 'Tucked in the Ground Floor NW corridor ("Here to Stay"), showcasing George Gershwin\'s Steinway grand piano, composing desk, Ira\'s typewriter, original manuscripts, and oil self-portraits painted by both brothers!' },
+            tip: { zh: '逛完 2F 坐电梯下到底层取羽绒服之前，顺拐进来花 6 分钟打卡，顺便看看大音乐家竟然还画得一手极佳的油画！', en: 'Before grabbing your coat on the Ground Floor to exit, pop in for 6 minutes—few visitors know both Gershwin brothers were talented oil painters!' },
+            artworks: [
+              { id: 'loc-ger-1', title: { zh: '格什温三角钢琴、《蓝色狂想曲》创作书桌与兄弟油画自画像', en: "Gershwin's Grand Piano, Desk & Self-Portraits" }, artist: 'George & Ira Gershwin', year: '1920s–1930s', rare: false, highlight: true, note: { zh: '美国爵士与百老汇黄金时代的音乐圣殿，安静好拍且几乎不用排队。', en: 'Intimate shrine to America\'s Jazz Age & Broadway golden era—quiet and uncrowded.' }, url: 'https://www.loc.gov/exhibits/gershwin/' }
+            ]
+          }
+        ],
+        route: {
+          duration: { zh: '80–85 分钟（10:00–11:25 · 1F → 2F → 底层零折返）', en: '80–85 min (10:00–11:25 · 1F → 2F → GF Zero Backtrack)' },
+          steps: [
+            { roomId: 'GF-ENT', time: '00–08 min', label: { zh: '09:45 抵 1st St SE 底层西门安检 → 免费存大衣 + 用底层洗手间（2F无公厕！）→ 上 1F', en: '09:45 Ground Floor West security → Free coat check & restrooms (none on 2F!) → Go up to 1F' } },
+            { roomId: 'GH-1F', time: '08–16 min', label: { zh: '1F 中央大厅仰拍彩玻穹顶与双大理石楼梯 → 顺路瞄一眼 LCO 馆长礼仪室', en: '1F Great Hall skylight & twin staircases → Quick peek at LCO Ceremonial Office' } },
+            { roomId: 'LJ-100', time: '16–24 min', label: { zh: '1F 东廊南侧对比看镇馆双圣经：《古登堡圣经》全羊皮纸本 +《美因茨巨型手抄圣经》', en: '1F East Arcade: Compare the vellum Gutenberg Bible right next to the Giant Bible of Mainz' } },
+            { roomId: 'MEZZ', time: '24–30 min', label: { zh: '登双大理石阶梯上 2F 俯瞰大厅全貌 + 东廊看 2026《合成 DNA 时间胶囊》特陈', en: 'Climb stairs to 2F Mezzanine overlook + 2026 Synthetic DNA Time Capsule display' } },
+            { roomId: 'MINERVA', time: '30–33 min', label: { zh: '2F 东廊平地拍《密涅瓦》金箔马赛克（勿停在台阶上）→ 上半层进主阅览室观景台', en: 'Shoot Minerva Mosaic from 2F corridor (don\'t pause on stairs!) → Head up to Overlook' } },
+            { roomId: 'MRR', time: '33–43 min', label: { zh: '★ 高潮：八角形主阅览室玻璃观景台俯瞰 160 英尺穹顶与八大青铜巨像（关闪光灯）', en: '★ Climax: Main Reading Room Visitor Gallery—160-ft dome & 8 bronze statues (no flash)' } },
+            { roomId: 'N-KIS', time: '43–55 min', label: { zh: '★ 11/19 新开放北翼 Kislak 展厅：直击全球孤本《1507 美洲出生证世界地图》与玛雅木盒', en: '★ Brand-new North Kislak Gallery: ONLY surviving 1507 Waldseemüller Map & Maya box' } },
+            { roomId: 'NW-TR', time: '55–68 min', label: { zh: '★ 西北 250 周年《独立宣言的承诺》大展：杰斐逊《独立宣言》手稿 + 林肯《葛底斯堡演说》', en: '★ NW America 250 Show: Jefferson\'s Declaration Draft + Lincoln\'s Gettysburg Address' } },
+            { roomId: 'SW-TJL', time: '68–77 min', label: { zh: '穿过西南廊民俗展（SW-AFC）→ 进 SW-TJL 杰斐逊 6,487 册环形藏书厅（找绿/金丝带！）', en: 'Walk via SW-AFC Folklife → SW-TJL Thomas Jefferson\'s circular 6,487-book library' } },
+            { roomId: 'GF-GER', time: '77–85 min', label: { zh: '下楼经 1F 书店 → 底层 NW 格什温厅看钢琴自画像 → 取包出西门过街拍国会大厦！', en: 'Down via 1F Shop → GF Gershwin piano/portraits → Retrieve coats & cross to U.S. Capitol!' } }
+          ],
+          pathSecond: ['MEZZ', 'MINERVA', 'MRR', 'N-KIS', 'NW-TR', 'SW-AFC', 'SW-TJL'],
+          pathFirst: ['GH-1F', 'LJ-100', 'LCO'],
+          pathGround: ['GF-ENT', 'GF-GER']
+        },
+        amenities: [
+          { icon: '🎟️', title: { zh: '10:00 预约时段 & 底层西门安检', en: '10:00 Timed Pass & West Entry' }, desc: { zh: '建议 09:45 抵达 10 First St SE（外侧宏伟石阶正下方的底层西门左侧通道）。需机场式安检，请备好手机门票二维码。', en: 'Arrive ~09:45 at 10 First St SE (Ground Floor West entrance directly beneath the exterior grand stairs). Airport-style security + digital pass scan.' } },
+          { icon: '🧥', title: { zh: '免费存包 / 羽绒服寄存（底层）', en: 'Free Cloakroom (Ground Floor)' }, desc: { zh: '底层主问讯处后方提供免费人工存包/寄存冬衣，双肩包与羽绒服可放心寄存，馆内暖气充足轻装拍照体验翻倍！', en: 'Free attended Cloakroom right behind the Ground Floor Main Info Desk—drop bulky winter coats & backpacks before exploring.' } },
+          { icon: '🚻', title: { zh: '洗手间位置（⚠️ 2F 无无障碍公厕！）', en: 'Restrooms (⚠️ None Accessible on 2F!)' }, desc: { zh: '全馆最全的男女及无障碍洗手间都在「底层问讯处背后」；1F 中央大厅旁仅有一间小型女厕；2F 展厅层没有公共洗手间，请务必入馆前在底层解决！', en: 'Main accessible restrooms are behind the Ground Floor Info Desk. There are NO public accessible restrooms on the 2nd Floor—go before heading up!' } },
+          { icon: '🛗', title: { zh: '电梯方向小贴士（南上北下）', en: 'Visitor Elevators (South Up / North Down)' }, desc: { zh: '连接底层、1F、2F 与主阅览室观景台的游客电梯位于中央大厅南北两侧：通常「南侧电梯上行、北侧电梯下行」，也可走大理石阶梯更具仪式感。', en: 'Visitor elevators flank the Great Hall: South elevators generally travel UP, North elevators DOWN—or take the marble staircases for peak grandeur.' } },
+          { icon: '🏛️', title: { zh: '下一站无缝衔接：国会大厦 & 植物园', en: 'Next Stop: U.S. Capitol & Botanic Garden' }, desc: { zh: '11:25 从底层西门出来，正对面过一条马路（1st St SE，步行 2 分钟）就是国会大厦东翼广场外观打卡点，再向西南走 5 分钟直达温暖的美国植物园玻璃温室！', en: 'Exit Ground Floor West at 11:25—cross 1st St SE (2 min) for U.S. Capitol exterior photos, then walk 5 min SW to the warm U.S. Botanic Garden Conservatory!' } }
+        ]
+      },
+
       nga: {
         id: 'nga',
         title: { zh: '华盛顿国立美术馆 · 西馆', en: 'National Gallery of Art · West' },
@@ -1495,7 +1732,7 @@
 
     const STORAGE_KEY = 'dc_museums_guide_2026_1222_seen_v1';
     let state = {
-      museum: 'nga',
+      museum: 'loc',
       lang: 'zh',
       tab: 'onview',
       zone: 'all',
@@ -1550,6 +1787,7 @@
       state.panY = 0;
       document.getElementById('search-input').value = '';
       document.getElementById('search-clear').classList.remove('visible');
+      try { history.replaceState(null, '', '#' + id); } catch (e) {}
       renderAll();
     }
 
@@ -1569,7 +1807,7 @@
       state.zone = zoneId;
       state.selectedRoom = null;
       const z = getMuseum().zones.find(x => x.id === zoneId);
-      if (z && z.floor === 'ground') state.showRoute = false;
+      if (state.museum === 'nga' && z && z.floor === 'ground') state.showRoute = false;
       state.zoom = 1;
       state.panX = 0;
       state.panY = 0;
@@ -1582,7 +1820,10 @@
       if (!room) return;
       const prevZone = state.zone;
       state.selectedRoom = roomId;
-      if (state.museum === 'nga') {
+      if (state.museum === 'loc') {
+        const currentFloor = state.zone === 'first' ? 'first' : (state.zone === 'ground' ? 'ground' : 'second');
+        if (room.floor !== currentFloor) state.zone = room.floor;
+      } else if (state.museum === 'nga') {
         if (room.floor === 'ground' && state.zone !== 'ground') state.zone = 'ground';
         else if (room.floor === 'main' && state.zone === 'ground') state.zone = room.zone;
       } else if (state.museum === 'freer') {
@@ -1825,8 +2066,9 @@
       const allArts = getAllArtworks(m);
       const seenCount = allArts.filter(a => state.seen[a.id]).length;
 
-      document.getElementById('btn-museum-nga').classList.toggle('active', state.museum === 'nga');
-      document.getElementById('btn-museum-freer').classList.toggle('active', state.museum === 'freer');
+      document.querySelectorAll('[data-museum-btn]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-museum-btn') === state.museum);
+      });
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -1840,7 +2082,9 @@
       document.getElementById('search-input').placeholder = t(m.searchPlaceholder);
       document.getElementById('checked-pill').textContent = `${ui('checkedProgress')} ${seenCount}/${allArts.length}`;
       document.getElementById('side-verify-note').textContent = t(m.verifyNote);
-      document.getElementById('zone-col-label').textContent = state.museum === 'nga' ? ui('zoneColNga') : ui('zoneColFreer');
+      document.getElementById('zone-col-label').textContent = state.museum === 'loc'
+        ? ui('zoneColLoc')
+        : (state.museum === 'nga' ? ui('zoneColNga') : ui('zoneColFreer'));
 
       document.querySelectorAll('#tabs-bar .swiss-tab').forEach(btn => {
         const k = btn.getAttribute('data-tab');
@@ -1955,7 +2199,9 @@
       if (state.tab === 'onview') {
         const activeZone = m.zones.find(z => z.id === state.zone) || m.zones[0];
         const rooms = state.zone === 'all'
-          ? m.rooms.filter(r => state.museum === 'nga' ? r.floor === 'main' : r.floor === 'freer')
+          ? (state.museum === 'loc'
+            ? m.rooms
+            : m.rooms.filter(r => state.museum === 'nga' ? r.floor === 'main' : r.floor === 'freer'))
           : m.rooms.filter(r => r.zone === state.zone);
 
         el.innerHTML = `
@@ -2088,7 +2334,11 @@
 
     function renderMap() {
       const stage = document.getElementById('svg-stage');
-      if (state.museum === 'nga') {
+      if (state.museum === 'loc') {
+        stage.innerHTML = state.zone === 'first'
+          ? buildLocFirstSvg()
+          : (state.zone === 'ground' ? buildLocGroundSvg() : buildLocSecondSvg());
+      } else if (state.museum === 'nga') {
         stage.innerHTML = state.zone === 'ground' ? buildNgaGroundSvg() : buildNgaMainSvg();
       } else {
         stage.innerHTML = state.zone === 'sackler' ? buildSacklerSvg() : buildFreerSvg();
@@ -2428,6 +2678,337 @@
       `;
     }
 
+    function buildLocSecondSvg() {
+      const m = MUSEUMS.loc;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const rectBoxes = [
+        {
+          id: 'NW-TR', x: 74, y: 74, w: 220, h: 112,
+          sub: { zh: '250周年 · 独立宣言原始手稿', en: 'America 250 · Declaration Draft' },
+          sub2: { zh: '林肯《葛底斯堡演说》真迹', en: 'Lincoln Gettysburg Address' },
+          tag: { zh: '★ 建国250周年珍宝厅!', en: "★ Declaration's Promise!" }
+        },
+        {
+          id: 'N-KIS', x: 310, y: 74, w: 300, h: 92,
+          sub: { zh: '11/19 新开放 · 1507 美洲出生证世界地图 & 玛雅玉器', en: 'New Nov 19 · 1507 Waldseemüller Map & Maya' },
+          tag: { zh: '★ 新展厅：早期美洲之声 (Kislak)', en: '★ NEW: Voices of Early Americas' }
+        },
+        {
+          id: 'MEZZ', x: 310, y: 180, w: 180, h: 136,
+          sub: { zh: '2F 俯瞰中央大厅全景', en: 'Great Hall Overlook' },
+          sub2: { zh: '2276 DNA胶囊 (LJ-200-E)', en: '2276 Synthetic DNA' },
+          tag: { zh: '大厅二层柱廊 & 徽记', en: '2F Mezzanine & DNA' }
+        },
+        {
+          id: 'MINERVA', x: 506, y: 188, w: 104, h: 120,
+          sub: { zh: '威尼斯金箔', en: 'Venetian Gold' },
+          sub2: { zh: '勿停台阶拍', en: 'No Stair Stop' },
+          tag: { zh: '密涅瓦壁画', en: 'Minerva' }
+        },
+        {
+          id: 'SW-AFC', x: 74, y: 202, w: 220, h: 96,
+          sub: { zh: '美国民俗中心 50 周年活态文化', en: 'Folklife at 50 · Through 2028' },
+          tag: { zh: '特展：鲜活传承', en: 'Alive in Many Hands' }
+        },
+        {
+          id: 'SW-TJL', x: 74, y: 314, w: 220, h: 112,
+          sub: { zh: '6,487 册环形玻璃木书阵', en: '6,487-Volume Circular Library' },
+          sub2: { zh: '绿丝带=原版 · 金=替补 · 透明=缺本', en: 'Green=Orig · Gold=Match · Clear=Lost' },
+          tag: { zh: '★ 杰斐逊私人藏书厅', en: "★ Jefferson's Library" }
+        }
+      ];
+
+      const centers = {
+        ...Object.fromEntries(rectBoxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]])),
+        MRR: [728, 248]
+      };
+      const routePts = m.route.pathSecond.map(id => centers[id]).filter(Boolean);
+      const routePolyline = routePts.map(p => p.join(',')).join(' ');
+
+      const roomsSvg = rectBoxes.map(b => {
+        const room = roomMap[b.id];
+        if (!room) return '';
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.2" />
+            <text x="${b.x + 8}" y="${b.y + 19}" font-size="13" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${room.code}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 13}" cy="${b.y + 14}" r="6.5" fill="#16A34A" /><text x="${b.x + b.w - 16.5}" y="${b.y + 17.5}" font-size="10" font-weight="900" fill="#FFF">✓</text>` : ''}
+            ${b.sub ? `<text x="${b.x + b.w / 2}" y="${b.y + (b.sub2 ? 48 : 49)}" text-anchor="middle" font-size="${b.w <= 110 ? '10.5' : '11'}" font-weight="800" fill="#1E293B">${t(b.sub)}</text>` : ''}
+            ${b.sub2 ? `<text x="${b.x + b.w / 2}" y="${b.y + 67}" text-anchor="middle" font-size="${b.w <= 110 ? '9.8' : '10.5'}" font-weight="600" fill="#475569">${t(b.sub2)}</text>` : ''}
+            <rect x="${b.x + 6}" y="${b.y + b.h - 26}" width="${b.w - 12}" height="20" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 12.5}" text-anchor="middle" font-size="${b.w <= 110 ? '10' : '10.8'}" font-weight="800" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      // Iconic Octagonal Main Reading Room Visitor Gallery (MRR)
+      const mrr = roomMap['MRR'];
+      const mrrSelected = state.selectedRoom === 'MRR';
+      const mrrDimmed = isRoomDimmed(mrr);
+      const mrrFill = roomFill(mrr);
+      const mrrSeen = isRoomSeen(mrr);
+      const mrrSvg = `
+        <g class="map-room ${mrrSelected ? 'selected' : ''} ${mrrDimmed ? 'dimmed' : ''}" onclick="selectRoom('MRR')">
+          <polygon class="room-rect" points="687,150 769,150 826,207 826,289 769,346 687,346 630,289 630,207" fill="${mrrFill}" stroke="#0B0F1A" stroke-width="2.6" />
+          <circle cx="728" cy="248" r="64" fill="none" stroke="#0B0F1A" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.45" />
+          <circle cx="728" cy="248" r="24" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="1.2" opacity="0.65" />
+          <text x="728" y="177" text-anchor="middle" font-size="14" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">MRR</text>
+          ${mrrSeen ? `<circle cx="776" cy="172" r="7" fill="#16A34A" /><text x="772" y="176" font-size="10.5" font-weight="900" fill="#FFF">✓</text>` : ''}
+          <text x="728" y="226" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0B0F1A">${state.lang === 'zh' ? '160英尺八角穹顶' : '160-ft Octagonal Dome'}</text>
+          <text x="728" y="246" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${state.lang === 'zh' ? '八大青铜巨像 · 玻璃俯瞰' : '8 Bronze Statues Overlook'}</text>
+          <text x="728" y="264" text-anchor="middle" font-size="10" font-weight="700" fill="#991B1B">${state.lang === 'zh' ? '静音 · 关闪光灯' : 'Quiet · No Flash'}</text>
+          <rect x="652" y="286" width="152" height="22" fill="${mrrSelected ? '#D9381E' : '#0B0F1A'}" />
+          <text x="728" y="301" text-anchor="middle" font-size="10.8" font-weight="800" fill="#FFFFFF">${state.lang === 'zh' ? '★ 主阅览室观景台!' : '★ Reading Room Gallery!'}</text>
+        </g>
+      `;
+
+      return `
+        <svg viewBox="0 0 900 490" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Library of Congress Thomas Jefferson Building 2nd Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">JEFFERSON BUILDING · 2ND FLOOR（二层国宝主展层 · EAST CAPITOL ST 北侧）</text>
+          <text x="450" y="474" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">INDEPENDENCE AVE SE（南侧 · 麦迪逊大楼方向）</text>
+          <text x="24" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#86EFAC" transform="rotate(-90 24 248)">← 1ST ST SE（西侧正门 · 过街即国会大厦）</text>
+          <text x="876" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#CBD5E1" transform="rotate(90 876 248)">2ND ST SE（东侧 · 亚当斯大楼）</text>
+
+          <rect x="54" y="54" width="792" height="388" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <rect x="626" y="74" width="202" height="58" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="1.5" stroke-dasharray="4 3" />
+          <text x="727" y="99" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">${state.lang === 'zh' ? '2F 东翼研究区（非游客开放）' : 'East Research Wing (Staff Only)'}</text>
+          <text x="727" y="117" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">${state.lang === 'zh' ? '← 经密涅瓦阶梯进观景台' : '← Enter Overlook via Minerva Stairs'}</text>
+
+          <g class="map-room" onclick="selectZone('first')">
+            <rect class="room-rect" x="310" y="334" width="180" height="92" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2" />
+            <text x="400" y="365" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0B0F1A">↓ ${state.lang === 'zh' ? '下 1F 中央大厅' : 'Down to 1F Great Hall'}</text>
+            <text x="400" y="387" text-anchor="middle" font-size="10.8" font-weight="700" fill="#475569">${state.lang === 'zh' ? '古登堡圣经 & 官方书店' : 'Gutenberg Bible & Shop'}</text>
+            <text x="400" y="409" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F2FB8">${state.lang === 'zh' ? '点击切换 1F 平面图 ↙' : 'View 1st Floor Map ↙'}</text>
+          </g>
+
+          <g class="map-room" onclick="selectZone('ground')">
+            <rect class="room-rect" x="506" y="364" width="322" height="62" fill="#E0F2FE" stroke="#0369A1" stroke-width="2" />
+            <text x="667" y="389" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0C4A6E">↓↓ ${state.lang === 'zh' ? '底层：免费存包 · 唯一无障碍公厕 · 格什温厅' : 'Ground: Free Coat Check · Restrooms · Gershwin'}</text>
+            <text x="667" y="410" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">${state.lang === 'zh' ? '⚠️ 2F 无公共无障碍洗手间 · 点此切底层图 ↙' : '⚠️ No accessible restrooms on 2F · View Ground Map ↙'}</text>
+          </g>
+
+          ${roomsSvg}
+          ${mrrSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] - 10}" r="11.5" fill="#D9381E" stroke="#FFFFFF" stroke-width="2" />
+                <text x="${p[0]}" y="${p[1] - 6}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function buildLocFirstSvg() {
+      const m = MUSEUMS.loc;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const boxes = [
+        {
+          id: 'GH-1F', x: 176, y: 126, w: 224, h: 214,
+          sub: { zh: '75英尺彩玻穹顶 · 双大理石楼梯', en: '75-ft Skylight · Twin Staircases' },
+          sub2: { zh: '地面黄铜十二星座徽章仰拍机位', en: 'Bronze Zodiac Floor Medallion' },
+          tag: { zh: '★ 中央大厅 (1897)', en: '★ Great Hall (1897)' }
+        },
+        {
+          id: 'LCO', x: 416, y: 70, w: 186, h: 120,
+          sub: { zh: '1897 胡桃木精雕壁板', en: '1897 Carved Walnut Office' },
+          sub2: { zh: '门口护栏顺路参观', en: 'Doorway View Along Arcade' },
+          tag: { zh: '馆长礼仪办公室', en: 'Ceremonial Office' }
+        },
+        {
+          id: 'LJ-100', x: 416, y: 202, w: 186, h: 138,
+          sub: { zh: '全球仅存3套羊皮纸孤本', en: '1 of 3 Perfect Vellum Copies' },
+          sub2: { zh: '并陈美因茨巨型手抄圣经', en: '+ Giant Bible of Mainz' },
+          tag: { zh: '★ 古登堡圣经!', en: '★ Gutenberg Bible!' }
+        },
+        {
+          id: 'SHOP', x: 176, y: 350, w: 224, h: 56,
+          tag: { zh: '官方书店 (南厅抒情诗壁画)', en: 'Library Shop (South Hall)' }
+        }
+      ];
+
+      const centers = Object.fromEntries(boxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]]));
+      const routePts = m.route.pathFirst.map(id => centers[id]).filter(Boolean);
+      const routePolyline = routePts.map(p => p.join(',')).join(' ');
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        if (!room) return '';
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.2" />
+            ${b.id === 'GH-1F' ? `<circle cx="${b.x + b.w / 2}" cy="${b.y + b.h / 2 - 4}" r="42" fill="none" stroke="#B45309" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.45" />` : ''}
+            <text x="${b.x + 8}" y="${b.y + 19}" font-size="13" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${room.code}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 13}" cy="${b.y + 14}" r="6.5" fill="#16A34A" /><text x="${b.x + b.w - 16.5}" y="${b.y + 17.5}" font-size="10" font-weight="900" fill="#FFF">✓</text>` : ''}
+            ${b.sub ? `<text x="${b.x + b.w / 2}" y="${b.y + (b.h > 160 ? 96 : 56)}" text-anchor="middle" font-size="11" font-weight="800" fill="#1E293B">${t(b.sub)}</text>` : ''}
+            ${b.sub2 ? `<text x="${b.x + b.w / 2}" y="${b.y + (b.h > 160 ? 116 : 75)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${t(b.sub2)}</text>` : ''}
+            <rect x="${b.x + 6}" y="${b.y + b.h - 26}" width="${b.w - 12}" height="20" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 12.5}" text-anchor="middle" font-size="10.8" font-weight="800" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Library of Congress Thomas Jefferson Building 1st Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">JEFFERSON BUILDING · 1ST FLOOR（一层中央大厅与古登堡圣经）</text>
+          <text x="450" y="454" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">INDEPENDENCE AVE SE（南侧 · 南侧电梯上行至 2F）</text>
+          <text x="24" y="236" text-anchor="middle" font-size="12" font-weight="800" fill="#FDE68A" transform="rotate(-90 24 236)">1ST ST SE（外侧高台阶 · 请走楼下底层进馆）</text>
+
+          <rect x="54" y="54" width="792" height="366" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <rect x="72" y="126" width="88" height="214" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="1.6" stroke-dasharray="4 3" />
+          <text x="116" y="216" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">${state.lang === 'zh' ? '西门石柱廊' : 'West Portico'}</text>
+          <text x="116" y="236" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">${state.lang === 'zh' ? '外台阶不对' : 'Use Ground'}</text>
+          <text x="116" y="252" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">${state.lang === 'zh' ? '散客入馆' : 'Floor Entry'}</text>
+
+          <g class="map-room" onclick="selectRoom('SHOP')">
+            <rect class="room-rect" x="176" y="70" width="224" height="46" fill="#E6EEF8" stroke="#0B0F1A" stroke-width="1.8" />
+            <text x="288" y="97" text-anchor="middle" font-size="11" font-weight="800" fill="#1E3A8A">${state.lang === 'zh' ? '北厅：官方书店北翼 & 家庭壁画厅' : 'North Hall: Library Shop & Family Murals'}</text>
+          </g>
+
+          <g class="map-room" onclick="selectRoom('MRR')">
+            <polygon class="room-rect" points="682,110 762,110 818,166 818,246 762,302 682,302 626,246 626,166" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="2" stroke-dasharray="5 3" />
+            <text x="722" y="176" text-anchor="middle" font-size="12" font-weight="900" fill="#334155">${state.lang === 'zh' ? '主阅览室一层地面' : 'Main Reading Room Floor'}</text>
+            <text x="722" y="198" text-anchor="middle" font-size="10.8" font-weight="700" fill="#64748B">🔒 ${state.lang === 'zh' ? '仅限持证研究员进入' : 'Researcher Card Only'}</text>
+            <rect x="646" y="220" width="152" height="24" fill="#D9381E" />
+            <text x="722" y="236" text-anchor="middle" font-size="10.8" font-weight="800" fill="#FFFFFF">↑ ${state.lang === 'zh' ? '切 2F 观景台俯瞰 (MRR)' : 'Go to 2F Overlook (MRR)'}</text>
+          </g>
+
+          <g class="map-room" onclick="selectZone('second')">
+            <rect class="room-rect" x="416" y="350" width="202" height="56" fill="#FEF3C7" stroke="#D9381E" stroke-width="2.2" />
+            <text x="517" y="374" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0B0F1A">↑ ${state.lang === 'zh' ? '登双楼梯上 2F 国宝层' : 'Up Stairs to 2F Treasures'}</text>
+            <text x="517" y="394" text-anchor="middle" font-size="10.2" font-weight="800" fill="#D9381E">${state.lang === 'zh' ? '阅览室 · 独立宣言 · 1507地图 ↗' : 'Dome · Declaration · 1507 Map ↗'}</text>
+          </g>
+
+          <g class="map-room" onclick="selectZone('ground')">
+            <rect class="room-rect" x="632" y="350" width="194" height="56" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2" />
+            <text x="729" y="374" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0B0F1A">↓ ${state.lang === 'zh' ? '下底层入口层' : 'Down to Ground Floor'}</text>
+            <text x="729" y="394" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0F2FB8">${state.lang === 'zh' ? '存包 · 公厕 · 格什温厅 ↙' : 'Coats · Restrooms · Gershwin ↙'}</text>
+          </g>
+
+          ${roomsSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] - 12}" r="11.5" fill="#D9381E" stroke="#FFFFFF" stroke-width="2" />
+                <text x="${p[0]}" y="${p[1] - 8}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function buildLocGroundSvg() {
+      const m = MUSEUMS.loc;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const boxes = [
+        {
+          id: 'GF-GER', x: 78, y: 74, w: 320, h: 100,
+          sub: { zh: '施坦威三角钢琴 · 《蓝色狂想曲》书桌 · 兄弟油画自画像', en: 'Grand Piano · Composing Desk · Oil Self-Portraits' },
+          tag: { zh: '★ 格什温兄弟音乐展厅 (离馆前6分钟彩蛋)', en: '★ George & Ira Gershwin Room (6-Min Gem)' }
+        },
+        {
+          id: 'GF-ENT', x: 78, y: 190, w: 256, h: 190,
+          sub: { zh: '10:00 预约门票扫码 & 安检入馆', en: '10:00 Pass Scan & Security Screening' },
+          sub2: { zh: '外侧宏伟大台阶正下方最左侧门', en: 'Under Exterior Stairs (Leftmost Door)' },
+          sub3: { zh: '主问讯处 · 免费领纸质地图', en: 'Main Info Desk · Free Paper Map' },
+          tag: { zh: '西门主入口 ✓ (09:45 抵达)', en: 'West Main Entry ✓ (Arrive 09:45)' }
+        }
+      ];
+
+      const centers = Object.fromEntries(boxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]]));
+      const routePts = m.route.pathGround.map(id => centers[id]).filter(Boolean);
+      const routePolyline = routePts.map(p => p.join(',')).join(' ');
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        if (!room) return '';
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = b.id === 'GF-ENT' && !isRoomSeen(room) ? '#DCFCE7' : roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.2" />
+            <text x="${b.x + 10}" y="${b.y + 22}" font-size="14" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${room.code}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 15}" cy="${b.y + 16}" r="7" fill="#16A34A" /><text x="${b.x + b.w - 19}" y="${b.y + 20}" font-size="10.5" font-weight="900" fill="#FFF">✓</text>` : ''}
+            ${b.sub ? `<text x="${b.x + b.w / 2}" y="${b.y + (b.h > 130 ? 74 : 52)}" text-anchor="middle" font-size="11" font-weight="800" fill="#1E293B">${t(b.sub)}</text>` : ''}
+            ${b.sub2 ? `<text x="${b.x + b.w / 2}" y="${b.y + 98}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">${t(b.sub2)}</text>` : ''}
+            ${b.sub3 ? `<text x="${b.x + b.w / 2}" y="${b.y + 122}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${t(b.sub3)}</text>` : ''}
+            <rect x="${b.x + 8}" y="${b.y + b.h - 30}" width="${b.w - 16}" height="22" fill="${selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 15}" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Library of Congress Thomas Jefferson Building Ground Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">JEFFERSON BUILDING · GROUND FLOOR（底层西门安检 · 免费存包 · 格什温厅）</text>
+          <text x="450" y="434" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">10 FIRST ST SE（出西门向西过街 2 分钟即国会大厦 · 向西南 5 分钟即植物园）</text>
+
+          <rect x="54" y="54" width="792" height="346" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <rect x="414" y="74" width="164" height="100" fill="#E0F2FE" stroke="#0369A1" stroke-width="2" />
+          <text x="496" y="102" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0C4A6E">🧥 ${state.lang === 'zh' ? '免费存包处' : 'Free Cloakroom'}</text>
+          <text x="496" y="124" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0C4A6E">🚻 ${state.lang === 'zh' ? '无障碍公厕' : 'Restrooms'}</text>
+          <text x="496" y="148" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">${state.lang === 'zh' ? '⚠️ 2F 无公厕先去这里' : '⚠️ None on 2F—use here!'}</text>
+
+          <rect x="350" y="190" width="228" height="190" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2" />
+          <text x="464" y="232" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">${state.lang === 'zh' ? '底层中央门厅 & 电梯' : 'Ground Foyer & Elevators'}</text>
+          <text x="464" y="264" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">🛗 ${state.lang === 'zh' ? '南侧电梯：上行至 1F / 2F' : 'South Elevators: UP to 1F/2F'}</text>
+          <text x="464" y="288" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">🛗 ${state.lang === 'zh' ? '北侧电梯：下行回底层' : 'North Elevators: DOWN to GF'}</text>
+          <text x="464" y="324" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F2FB8">${state.lang === 'zh' ? '也可直接登中央石阶上 1F 大厅' : 'Or climb central marble stairs to 1F'}</text>
+
+          <g class="map-room" onclick="selectZone('first')">
+            <rect class="room-rect" x="594" y="74" width="230" height="108" fill="#FEF3C7" stroke="#0B0F1A" stroke-width="2" />
+            <text x="709" y="114" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">↑ ${state.lang === 'zh' ? '上 1F：中央大厅' : 'Up to 1F: Great Hall'}</text>
+            <text x="709" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#D9381E">${state.lang === 'zh' ? '古登堡圣经 · 馆长室 · 书店 ↗' : 'Gutenberg Bible · Shop ↗'}</text>
+          </g>
+
+          <g class="map-room" onclick="selectZone('second')">
+            <rect class="room-rect" x="594" y="196" width="230" height="108" fill="#F7D6CC" stroke="#D9381E" stroke-width="2.2" />
+            <text x="709" y="236" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">↑↑ ${state.lang === 'zh' ? '直上 2F 国宝主展层' : 'Up to 2F Core Treasures'}</text>
+            <text x="709" y="260" text-anchor="middle" font-size="11" font-weight="800" fill="#B91C1C">${state.lang === 'zh' ? '阅览室 · 独立宣言 · 1507地图 ↗' : 'Dome · Declaration · 1507 Map ↗'}</text>
+          </g>
+
+          <rect x="594" y="318" width="230" height="62" fill="#DCFCE7" stroke="#166534" stroke-width="2" />
+          <text x="709" y="345" text-anchor="middle" font-size="11.5" font-weight="900" fill="#166534">← ${state.lang === 'zh' ? '逛完出西门过街即国会大厦' : 'Cross 1st St to U.S. Capitol'}</text>
+          <text x="709" y="365" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803D">${state.lang === 'zh' ? '步行 2 分钟拍外观 · 5 分钟植物园' : '2-min exterior · 5-min Botanic Garden'}</text>
+
+          ${roomsSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] - 12}" r="11.5" fill="#D9381E" stroke="#FFFFFF" stroke-width="2" />
+                <text x="${p[0]}" y="${p[1] - 8}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
     function renderAll() {
       renderChrome();
       renderSidebar();
@@ -2436,17 +3017,35 @@
 
     function applyInitialHash() {
       const h = (location.hash || '').replace(/^#/, '').toLowerCase();
-      if (h === 'freer' || h === 'asian' || h === 'nmaa') {
+      if (h === 'loc' || h === 'library' || h === 'congress' || h === 'loc-2f') {
+        state.museum = 'loc';
+        state.zone = h === 'loc-2f' ? 'second' : 'all';
+      } else if (h === 'loc-1f') {
+        state.museum = 'loc';
+        state.zone = 'first';
+      } else if (h === 'loc-gf' || h === 'loc-ground') {
+        state.museum = 'loc';
+        state.zone = 'ground';
+      } else if (h === 'freer' || h === 'asian' || h === 'nmaa') {
         state.museum = 'freer';
         state.zone = 'all';
       } else if (h === 'sackler' || h === 'east') {
         state.museum = 'freer';
         state.zone = 'sackler';
-      } else if (h === 'nga') {
+      } else if (h === 'nga' || h === 'nga-ground') {
         state.museum = 'nga';
-        state.zone = 'all';
+        state.zone = h === 'nga-ground' ? 'ground' : 'all';
       }
     }
+
+    window.addEventListener('hashchange', () => {
+      applyInitialHash();
+      state.selectedRoom = null;
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      renderAll();
+    });
 
     applyInitialHash();
     renderAll();
