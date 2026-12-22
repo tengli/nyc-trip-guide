@@ -24,15 +24,16 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
-  margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+  margin: 0; padding: 0; height: 100%; height: 100dvh; width: 100%; overflow: hidden;
   background: var(--bg); color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   font-size: 14px; line-height: 1.48;
 }
 button, a { font-family: inherit; }
 .app {
-  display: flex; flex-direction: column; height: 100dvh; height: 100vh; width: 100%;
-  max-width: 960px; margin: 0 auto; overflow: hidden; background: var(--bg); position: relative;
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; width: 100%;
+  max-width: 960px; margin: 0 auto; overflow: hidden; background: var(--bg);
 }
 .header {
   flex: 0 0 auto; z-index: 400;
@@ -59,8 +60,8 @@ button, a { font-family: inherit; }
 }
 .header-sub strong { color: var(--ink); }
 
-.main { flex: 1 1 auto; position: relative; overflow: hidden; }
-.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+.main { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
 .view.active { display: flex; }
 
 .map-bar {
@@ -76,7 +77,7 @@ button, a { font-family: inherit; }
 .chip.active { background: var(--rose); color: #fff; border-color: var(--rose); }
 .chip.blue-on { background: var(--blue); color: #fff; border-color: var(--blue); }
 
-.map-wrap { flex: 1 1 auto; position: relative; width: 100%; overflow: hidden; background: #F5F1E8; }
+.map-wrap { flex: 1 1 auto; min-height: 0; position: relative; width: 100%; overflow: hidden; background: #F5F1E8; }
 #map { width: 100%; height: 100%; z-index: 1; background: #F5F1E8; }
 .sp-lbl {
   font-size: 10px; font-weight: 700; color: rgba(71,85,105,0.68); letter-spacing: 0.04em;
@@ -233,7 +234,7 @@ button, a { font-family: inherit; }
   position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 960px;
   transform: translate(-50%, 104%); z-index: 610; background: var(--surface);
   border-radius: 20px 20px 0 0; box-shadow: 0 -10px 35px rgba(0,0,0,0.2);
-  max-height: 82dvh; max-height: 82vh; display: flex; flex-direction: column;
+  max-height: 82vh; max-height: 82dvh; display: flex; flex-direction: column;
   transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); padding-bottom: var(--safe-b);
 }
 .sheet.open { transform: translate(-50%, 0); }
@@ -749,13 +750,21 @@ document.getElementById('tileToggle').onclick = function() {
 };
 document.getElementById('fitBtn').onclick = fitScope;
 
-// Boot
+// Boot & iOS Chrome/Safari dynamic viewport sync
+function syncViewport() {
+  if (typeof map !== 'undefined' && map && map.invalidateSize) map.invalidateSize(false);
+}
+window.addEventListener('resize', () => setTimeout(syncViewport, 80));
+window.addEventListener('orientationchange', () => setTimeout(syncViewport, 180));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(syncViewport, 80));
+
 saveDone();
 renderMarkers();
 renderRail();
 fitScope();
 syncZoomClass();
 setTimeout(() => {
+  syncViewport();
   const card = rail.querySelector('.stop-card[data-id="colada_shop"]');
   if (card) { suppressSync = true; rail.scrollLeft = Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth)/2); setTimeout(() => { suppressSync = false; }, 200); }
 }, 80);
