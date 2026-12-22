@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>12/22 DC双馆导览 · 国立美术馆西馆 & 亚洲艺术馆（西馆+东馆）</title>
+  <meta name="description" content="12/22 华盛顿国立美术馆西馆（NGA）与史密森尼亚洲艺术博物馆（弗利尔西馆 + 萨克勒东馆）交互式楼层平面图与实测在展名作导览" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0F2FB8;
+      color: #0B0F1A;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
+    /* ===== Top Trip Navigation Bar (matching tengliworks.com/nyc-trip-guide/) ===== */
+    .trip-nav {
+      height: 40px;
+      background: #0B0F1A;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .trip-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 4px 0;
+    }
+    .trip-nav-links::-webkit-scrollbar { display: none; }
+    .trip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #CBD5E1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .trip-pill:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+    .trip-pill.active {
+      background: #D9381E;
+      border-color: #D9381E;
+      color: #FFFFFF;
+    }
+    .trip-nav-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ===== Main 3-Column Swiss Layout ===== */
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(330px, 34%) minmax(160px, 16%) 1fr;
+      height: calc(100vh - 40px);
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar */
+    .left-panel {
+      background: #FFFFFF;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #0B0F1A;
+      overflow: hidden;
+    }
+
+    .museum-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 2px solid #0B0F1A;
+      background: #F5F6FA;
+      flex-shrink: 0;
+    }
+    .museum-btn {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #F5F6FA;
+      color: #0B0F1A;
+      transition: background 0.15s, color 0.15s;
+    }
+    .museum-btn:first-child { border-right: 1.5px solid #0B0F1A; }
+    .museum-btn:hover { background: #E8ECF8; }
+    .museum-btn.active {
+      background: #0B0F1A;
+      color: #FFFFFF;
+    }
+    .museum-btn .mono-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      opacity: 0.78;
+    }
+
+    .sidebar-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid #E5E7EB;
+      flex-shrink: 0;
+    }
+    .title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .museum-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0B0F1A;
+    }
+    .checked-pill {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      background: #ECEEF5;
+      color: #0B0F1A;
+      border: 1.5px solid #0B0F1A;
+    }
+    .museum-subtitle {
+      margin: 6px 0 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #4B5563;
+    }
+
+    .status-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .dot-green {
+      width: 8px;
+      height: 8px;
+      background: #16A34A;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .hours-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0B0F1A;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lang-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #ECEEF5;
+      color: #0B0F1A;
+      border: 1px solid #D1D5DB;
+      cursor: pointer;
+    }
+    .lang-btn:hover { background: #DFE3F0; }
+
+    /* 5 Tabs */
+    .tabs-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid #E5E7EB;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .swiss-tab {
+      position: relative;
+      padding: 8px 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #525866;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .swiss-tab:hover { color: #0B0F1A; }
+    .swiss-tab.active { color: #0B0F1A; }
+    .swiss-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 3px;
+      background: #D9381E;
+    }
+
+    /* Search */
+    .search-wrap {
+      margin-top: 10px;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 30px 8px 10px;
+      font-size: 12px;
+      color: #0B0F1A;
+      background: #FFFFFF;
+      border: 2px solid #0B0F1A;
+      outline: none;
+      border-radius: 0;
+    }
+    .search-input:focus { border-color: #D9381E; }
+    .search-input::placeholder { color: #6B7280; }
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: #6B7280;
+      cursor: pointer;
+      padding: 2px 6px;
+      display: none;
+    }
+    .search-clear.visible { display: block; }
+    .search-clear:hover { color: #0B0F1A; }
+
+    /* Sidebar Scroll Body */
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 18px 20px;
+    }
+    .stack-md > * + * { margin-top: 14px; }
+    .stack-sm > * + * { margin-top: 10px; }
+
+    .zone-heading {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: #0B0F1A;
+    }
+    .zone-desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #4B5563;
+      line-height: 1.55;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .alert-box .alert-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .tip-box {
+      padding: 10px 12px;
+      background: #FFF7ED;
+      border-left: 4px solid #D9381E;
+      color: #7C2D12;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .tip-box .tip-title {
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .list-divider {
+      border-top: 1px solid #E5E7EB;
+    }
+    .room-row {
+      padding: 12px 8px;
+      margin: 0 -8px;
+      border-bottom: 1px solid #E5E7EB;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .room-row:hover { background: #F8FAFC; }
+    .row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .badge-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #0B0F1A;
+      color: #FFFFFF;
+    }
+    .badge-code.special { background: #D9381E; }
+    .badge-onview {
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+    }
+    .badge-rare {
+      background: #D9381E;
+      color: #FFFFFF;
+      font-size: 10px;
+    }
+    .badge-special-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: #D9381E;
+    }
+    .row-count {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      color: #6B7280;
+      flex-shrink: 0;
+    }
+    .row-count.done { color: #16A34A; }
+    .row-title {
+      margin: 6px 0 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0B0F1A;
+      line-height: 1.35;
+    }
+    .row-desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #4B5563;
+      line-height: 1.55;
+    }
+    .artist-line {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0F2FB8;
+      margin-top: 2px;
+    }
+    .year-mono {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #6B7280;
+    }
+
+    /* Detail View */
+    .back-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0F2FB8;
+      cursor: pointer;
+    }
+    .back-btn:hover { text-decoration: underline; }
+    .detail-head {
+      border-bottom: 2px solid #0B0F1A;
+      padding-bottom: 12px;
+    }
+    .detail-title {
+      margin: 8px 0 0;
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.3;
+      color: #0B0F1A;
+    }
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6B7280;
+    }
+    .art-card {
+      padding: 12px;
+      border: 2px solid #0B0F1A;
+      background: #FFFFFF;
+    }
+    .art-card.seen {
+      border-color: #16A34A;
+      background: #F0FDF4;
+    }
+    .art-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .check-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1.5px solid #0B0F1A;
+      background: #FFFFFF;
+      color: #0B0F1A;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .check-btn:hover { background: #ECEEF5; }
+    .check-btn.seen {
+      background: #16A34A;
+      border-color: #16A34A;
+      color: #FFFFFF;
+    }
+    .ext-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0F2FB8;
+    }
+    .ext-link:hover { text-decoration: underline; }
+
+    /* Route Banner & Step Cards */
+    .route-banner {
+      padding: 12px;
+      background: #0B0F1A;
+      color: #FFFFFF;
+    }
+    .route-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .route-duration {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .route-step {
+      padding: 12px;
+      border: 2px solid #0B0F1A;
+      cursor: pointer;
+      background: #FFFFFF;
+      transition: background 0.12s;
+    }
+    .route-step:hover { background: #F3F5FC; }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      background: #D9381E;
+      color: #FFFFFF;
+    }
+    .step-room {
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      background: #ECEEF5;
+      color: #0B0F1A;
+    }
+    .step-time {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      color: #0F2FB8;
+    }
+    .amenity-card {
+      padding: 12px;
+      border: 1px solid #D1D5DB;
+      background: #FAFAFC;
+    }
+    .amenity-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0B0F1A;
+    }
+    .empty-box {
+      padding: 14px;
+      border: 1px solid #E5E7EB;
+      font-size: 12px;
+      color: #6B7280;
+    }
+
+    /* ===== Middle Column: Zone Selector Stack ===== */
+    .mid-panel {
+      background: #0F2FB8;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+      overflow-y: auto;
+    }
+    .mid-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.82);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .mid-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .floor-card {
+      width: 100%;
+      padding: 10px 11px;
+      background: #FFFFFF;
+      color: #0B0F1A;
+      border: 1.5px solid #0B0F1A;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .floor-card:hover { background: #F3F5FC; }
+    .floor-card.active {
+      background: #0B0F1A;
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+    }
+    .floor-code {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .floor-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #4B5563;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .floor-card.active .floor-sub { color: #CBD5E1; }
+    .floor-count {
+      flex-shrink: 0;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      background: #D9381E;
+      color: #FFFFFF;
+    }
+    .mid-verify {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 11px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .mid-verify-title {
+      font-weight: 800;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .dot-red {
+      width: 8px;
+      height: 8px;
+      background: #D9381E;
+      display: inline-block;
+    }
+
+    /* ===== Right Column: Interactive Map Canvas ===== */
+    .map-panel {
+      position: relative;
+      background: #0F2FB8;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .map-topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+    .map-badge-box {
+      background: rgba(11, 15, 26, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #FFFFFF;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .map-badge-title {
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .map-hint {
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+    }
+    .route-toggle-btn {
+      pointer-events: auto;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      background: rgba(11, 15, 26, 0.78);
+      color: #FFFFFF;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .route-toggle-btn:hover { background: #0B0F1A; }
+    .route-toggle-btn.active {
+      background: #D9381E;
+      border-color: #D9381E;
+    }
+
+    .map-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .map-viewport.is-zoomed {
+      touch-action: none;
+    }
+    .map-viewport.is-panning {
+      cursor: grabbing;
+      touch-action: none;
+    }
+    .svg-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
+      padding: 6px 12px 54px;
+    }
+    .svg-stage.is-panning {
+      transition: none !important;
+    }
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      max-width: 960px;
+      max-height: 550px;
+    }
+
+    .map-room {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .map-room:hover .room-rect {
+      filter: brightness(0.92);
+      stroke-width: 2.8;
+    }
+    .map-room.selected .room-rect {
+      stroke: #D9381E !important;
+      stroke-width: 3.6 !important;
+    }
+    .map-room.dimmed { opacity: 0.34; }
+
+    .route-line {
+      stroke-dasharray: 8 5;
+      animation: dashFlow 18s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -260; }
+    }
+
+    .map-footer {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .map-legend {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: rgba(11, 15, 26, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #FFFFFF;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+
+    .zoom-controls {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border: 2px solid #0B0F1A;
+      background: #FFFFFF;
+    }
+    .zoom-btn {
+      width: 36px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0B0F1A;
+      background: #FFFFFF;
+      border: none;
+      border-bottom: 1px solid #0B0F1A;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .zoom-btn:last-child {
+      border-bottom: none;
+      height: 30px;
+      font-size: 11px;
+    }
+    .zoom-btn:hover { background: #ECEEF5; }
+    .zoom-btn:active { background: #DCE2F4; }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.42); }
+
+    /* ===== Responsive Mobile Layout (<= 960px) ===== */
+    @media (max-width: 960px) {
+      .trip-nav-meta { display: none; }
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: calc(100vh - 40px);
+        overflow: visible;
+      }
+      .mid-panel {
+        order: 1;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+        padding: 10px 12px;
+      }
+      .mid-stack {
+        flex-direction: row;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+      }
+      .floor-card {
+        min-width: 132px;
+        flex-shrink: 0;
+        width: auto;
+      }
+      .mid-verify { display: none; }
+      .map-panel {
+        order: 2;
+        height: auto;
+        min-height: 0;
+      }
+      .map-topbar {
+        padding: 8px 10px 4px;
+      }
+      .map-badge-box {
+        font-size: 11.5px;
+        padding: 4px 8px;
+      }
+      .route-toggle-btn {
+        font-size: 11.5px;
+        padding: 4px 9px;
+      }
+      .map-hint { display: none; }
+      .map-viewport {
+        flex: none;
+        height: 60vw;
+        min-height: 220px;
+        max-height: 340px;
+      }
+      .svg-stage {
+        padding: 4px 6px;
+      }
+      .svg-stage svg {
+        max-width: none;
+        max-height: none;
+      }
+      .map-footer {
+        position: static;
+        padding: 6px 10px 8px;
+        align-items: center;
+        background: rgba(11, 15, 26, 0.28);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        pointer-events: auto;
+      }
+      .map-legend {
+        gap: 7px;
+        font-size: 10.5px;
+        padding: 4px 7px;
+      }
+      .zoom-controls {
+        flex-direction: row;
+      }
+      .zoom-btn {
+        width: 32px;
+        height: 28px;
+        font-size: 15px;
+        border-bottom: none;
+        border-right: 1px solid #0B0F1A;
+      }
+      .zoom-btn:last-child {
+        border-right: none;
+        height: 28px;
+        width: 34px;
+        font-size: 11px;
+      }
+      .left-panel {
+        order: 3;
+        height: auto;
+        overflow: visible;
+        border-right: none;
+        border-top: 2px solid #0B0F1A;
+      }
+      .sidebar-body {
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation Bar matching tengliworks.com/nyc-trip-guide/ -->
+  <header class="trip-nav">
+    <nav class="trip-nav-links" aria-label="Trip Guide Navigation">
+      <a class="trip-pill" href="index.html">🛍️ 12/21 Nolita</a>
+      <a class="trip-pill" href="dc.html">🇺🇸 12/22 华盛顿</a>
+      <a class="trip-pill active" href="dc-museums.html">🖼️ DC双馆导览</a>
+      <a class="trip-pill" href="met.html">🏛️ 大都会</a>
+    </nav>
+    <div class="trip-nav-meta">12/22 实测在展版</div>
+  </header>
+
+  <div id="app" class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="left-panel">
+      <div class="museum-switch">
+        <button id="btn-museum-nga" class="museum-btn active" onclick="switchMuseum('nga')">
+          <span data-i18n="museumNgaShort">🏛️ 国立美术馆西馆</span>
+          <span class="mono-tag">NGA</span>
+        </button>
+        <button id="btn-museum-freer" class="museum-btn" onclick="switchMuseum('freer')">
+          <span data-i18n="museumFreerShort">🏺 亚洲艺术馆 西+东</span>
+          <span class="mono-tag">NMAA</span>
+        </button>
+      </div>
+
+      <div class="sidebar-header">
+        <div class="title-row">
+          <h1 id="museum-title" class="museum-title"></h1>
+          <span id="checked-pill" class="checked-pill">0/0</span>
+        </div>
+        <p id="museum-subtitle" class="museum-subtitle"></p>
+
+        <div class="status-row">
+          <div class="status-left">
+            <span class="dot-green"></span>
+            <span id="museum-hours" class="hours-text"></span>
+          </div>
+          <button id="lang-toggle" class="lang-btn" onclick="toggleLang()">English</button>
+        </div>
+
+        <div id="tabs-bar" class="tabs-bar">
+          <button class="swiss-tab active" data-tab="onview" onclick="switchTab('onview')"></button>
+          <button class="swiss-tab" data-tab="rare" onclick="switchTab('rare')"></button>
+          <button class="swiss-tab" data-tab="highlights" onclick="switchTab('highlights')"></button>
+          <button class="swiss-tab" data-tab="route" onclick="switchTab('route')"></button>
+          <button class="swiss-tab" data-tab="amenities" onclick="switchTab('amenities')"></button>
+        </div>
+
+        <div class="search-wrap">
+          <input id="search-input" class="search-input" type="text" oninput="handleSearch(this.value)" placeholder="" />
+          <button id="search-clear" class="search-clear" onclick="clearSearch()" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <div id="sidebar-content" class="sidebar-body"></div>
+    </aside>
+
+    <!-- MIDDLE COLUMN: FLOOR / WING SELECTOR -->
+    <nav class="mid-panel" aria-label="Gallery Zones">
+      <div>
+        <div class="mid-header">
+          <span id="zone-col-label"></span>
+          <span>12/22</span>
+        </div>
+        <div id="zone-stack" class="mid-stack"></div>
+      </div>
+
+      <div class="mid-verify">
+        <div class="mid-verify-title">
+          <span class="dot-red"></span>
+          <span data-i18n="verifiedLabel">12/22 实况核验</span>
+        </div>
+        <div id="side-verify-note"></div>
+      </div>
+    </nav>
+
+    <!-- RIGHT COLUMN: INTERACTIVE 2D ARCHITECTURAL MAP -->
+    <main class="map-panel">
+      <div class="map-topbar">
+        <div class="map-badge-box">
+          <span id="map-badge" class="map-badge-title"></span>
+          <span id="map-hint" class="map-hint"></span>
+        </div>
+        <button id="btn-route-toggle" class="route-toggle-btn" onclick="toggleRouteOverlay()"></button>
+      </div>
+
+      <div id="map-viewport" class="map-viewport">
+        <div id="svg-stage" class="svg-stage"></div>
+      </div>
+
+      <div class="map-footer">
+        <div class="map-legend">
+          <span class="legend-item"><span class="swatch" style="background:#D9381E;"></span><span data-i18n="legendMust">当前选中</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#FEF3C7;border:1px solid #0B0F1A;"></span><span data-i18n="legendSpecial">特展/镇馆</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#C6D2F7;border:1px solid #0B0F1A;"></span><span data-i18n="legendRoom">常设精品</span></span>
+          <span class="legend-item"><span class="swatch" style="background:#16A34A;"></span><span data-i18n="legendChecked">已打卡</span></span>
+        </div>
+
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn" onclick="zoomMap(0.25)" title="放大">+</button>
+          <button type="button" class="zoom-btn" onclick="zoomMap(-0.25)" title="缩小">−</button>
+          <button type="button" class="zoom-btn" onclick="resetMapView()" title="重置">1:1</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LIVE-VERIFIED DEC 22, 2026 EXHIBITION & GALLERY DATA
+    // Verified against nga.gov & asia.si.edu for Tuesday, Dec 22, 2026
+    // =========================================================================
+    const I18N = {
+      zh: {
+        museumNgaShort: '🏛️ 国立美术馆西馆',
+        museumFreerShort: '🏺 亚洲艺术馆 西+东',
+        tabs: { onview: '展出中', rare: '稀有', highlights: '名作', route: '路线', amenities: '设施' },
+        langBtn: 'English',
+        verifiedLabel: '12/22 实况核验',
+        legendMust: '当前选中',
+        legendSpecial: '特展/镇馆',
+        legendRoom: '常设精品',
+        legendChecked: '已打卡',
+        routeBtnOn: '路线高亮：开',
+        routeBtnOff: '显示精华路线',
+        backToList: '← 返回展区列表',
+        onViewBadge: '12/22 在展',
+        rareBadge: '极其稀有',
+        offViewTitle: '⚠️ 明天实况提醒（避坑必看）',
+        checkArtwork: '打卡已看',
+        checkedArtwork: '✓ 已打卡',
+        officialLink: '官方藏品页 ↗',
+        roomArtworks: '本厅 12/22 实测在展名作',
+        viewingTip: '看展提示',
+        searchEmpty: '未找到匹配展厅或作品，试试搜“达·芬奇”、“孔雀厅”、“卢浮宫”、“藏传”或“青铜”。',
+        routeStart: '推荐极速精华动线',
+        clickRoomHint: '点击地图展厅查看详介与打卡',
+        zoneColNga: '展区 / 楼层',
+        zoneColFreer: '西馆 / 东馆 B1',
+        checkedProgress: '已打卡'
+      },
+      en: {
+        museumNgaShort: '🏛️ NGA West Bldg',
+        museumFreerShort: '🏺 Asian Art (W+E)',
+        tabs: { onview: 'On View', rare: 'Rare', highlights: 'Masterpieces', route: 'Route', amenities: 'Amenities' },
+        langBtn: '中文',
+        verifiedLabel: 'Verified Dec 22',
+        legendMust: 'Selected',
+        legendSpecial: 'Special/Star',
+        legendRoom: 'Highlights',
+        legendChecked: 'Visited',
+        routeBtnOn: 'Route Path: ON',
+        routeBtnOff: 'Show Route Path',
+        backToList: '← Back to overview',
+        onViewBadge: 'On View 12/22',
+        rareBadge: 'Ultra Rare',
+        offViewTitle: '⚠️ Tomorrow Live Alerts (Dec 22)',
+        checkArtwork: 'Mark Seen',
+        checkedArtwork: '✓ Seen',
+        officialLink: 'Official Record ↗',
+        roomArtworks: 'Verified On View (Dec 22)',
+        viewingTip: 'Viewing Tip',
+        searchEmpty: 'No matching gallery or artwork. Try "Vermeer", "Peacock", "Louvre", "Tibetan", or "Bronze".',
+        routeStart: 'Zero-Backtrack Highlights Route',
+        clickRoomHint: 'Click any gallery on the map for details',
+        zoneColNga: 'Wings / Floors',
+        zoneColFreer: 'West & East B1',
+        checkedProgress: 'Seen'
+      }
+    };
+
+    const MUSEUMS = {
+      nga: {
+        id: 'nga',
+        title: { zh: '华盛顿国立美术馆 · 西馆', en: 'National Gallery of Art · West' },
+        subtitle: {
+          zh: '西馆主层欧洲名画精品 + 底层德加蜡塑真迹。点任一展厅，查 12/22 实测在展房号与打卡清单。',
+          en: 'West Building European masterpieces + Ground Floor Degas wax original. Click any room for Dec 22 verified highlights.'
+        },
+        hours: { zh: '12/22 周二 10:00–17:00 开放 · 免费', en: 'Tue 12/22 10:00–17:00 · Free' },
+        searchPlaceholder: { zh: '搜达·芬奇、维米尔、M85、梵高、餐厅', en: 'Search da Vinci, Vermeer, M85, Van Gogh, Café' },
+        verifyNote: {
+          zh: '已核查 nga.gov 实时馆藏：伦勃朗《磨坊》目前未展出；塞尚《红背心男孩》调展至 M11；7th St 入口关闭。',
+          en: 'Checked live on nga.gov: Rembrandt\'s "The Mill" is off view; Cézanne\'s "Boy in a Red Waistcoat" is in M11; 7th St entrance closed.'
+        },
+        offViewAlerts: [
+          {
+            zh: '伦勃朗《磨坊 The Mill》(1942.9.62) 目前为 Not on View（暂未展出），请直接看 M51《1659年自画像》与《卢克丽霞》。',
+            en: 'Rembrandt\'s "The Mill" is currently NOT ON VIEW. See his 1659 Self-Portrait & Lucretia in M51 instead.'
+          },
+          {
+            zh: '西馆 7th Street 入口暂停开放，明天从植物园步行过来请直接进 6th Street / Constitution Ave 或国家广场南侧入口。',
+            en: 'West Building 7th Street entrance is closed until further notice. Use 6th Street or Mall (Madison Dr) entrances.'
+          }
+        ],
+        zones: [
+          { id: 'all', code: '主层', codeEn: 'MAIN', label: { zh: '西馆主层全览', en: 'Main Floor All' }, desc: { zh: '东翼文艺复兴 → 中北翼荷兰黄金时代 → 西翼法国印象派（约 1–1.5 小时）。', en: 'East Wing Renaissance → North Dutch Golden Age → West Impressionism (1–1.5 hrs).' }, floor: 'main', count: 13 },
+          { id: 'renaissance', code: '东翼', codeEn: 'EAST', label: { zh: '意大利文艺复兴', en: 'Italian Renaissance' }, desc: { zh: 'M4–M23：全美洲唯一达·芬奇、波提切利、拉斐尔三圣母，以及 M11 提香×塞尚特展。', en: 'M4–M23: Only da Vinci in Americas, Botticelli, Raphael trio, and M11 Titian×Cézanne show.' }, floor: 'main', count: 6 },
+          { id: 'dutch', code: '中北', codeEn: 'DUTCH', label: { zh: '北方/荷兰大师', en: 'Northern & Dutch' }, desc: { zh: 'M39–M51：扬·凡·艾克《天使报喜》、维米尔三幅齐聚 M50、伦勃朗晚年巅峰自画像。', en: 'M39–M51: Jan van Eyck, three Vermeers together in M50, and Rembrandt\'s late Self-Portrait.' }, floor: 'main', count: 3 },
+          { id: 'impressionism', code: '西翼', codeEn: 'WEST', label: { zh: '印象派/后印象派', en: 'Impressionism' }, desc: { zh: 'M80–M90：莫奈《撑阳伞的女人》与鲁昂教堂、梵高五幅大作齐聚 M83、雷诺阿与马奈。', en: 'M80–M90: Monet\'s Parasol & Rouen Cathedral, five Van Goghs in M83, Renoir & Manet.' }, floor: 'main', count: 4 },
+          { id: 'ground', code: '底层', codeEn: 'GRND', label: { zh: '德加蜡塑 & 特展', en: 'Degas Wax & Shows' }, desc: { zh: 'G3 全球唯一德加《十四岁小舞者》原版蜡塑真身；G23/G30 冬季新特展；地下连廊午餐。', en: 'G3 World\'s only original wax Degas Little Dancer; G23/G30 winter shows; Cascade Café.' }, floor: 'ground', count: 3 }
+        ],
+        rooms: [
+          {
+            id: 'M4', code: 'M4', zone: 'renaissance', floor: 'main', kind: 'room',
+            title: { zh: '早期佛罗伦萨文艺复兴', en: 'Early Florentine Renaissance' },
+            summary: { zh: '安吉利科与利皮合作完成的大型圆形圣画《三博士来朝》，色彩如珠宝般璀璨。', en: 'Fra Angelico & Filippo Lippi\'s jewel-toned circular "Adoration of the Magi" tondo.' },
+            tip: { zh: '注意画面中隐藏的孔雀、猎豹与华丽衣袍细节，是 15 世纪佛罗伦萨叙事画巅峰。', en: 'Spot the peacock, cheetah, and sumptuous gold-trimmed garments across this 15th-century tondo.' },
+            artworks: [
+              { id: 'nga-m4-1', title: { zh: '三博士来朝', en: 'The Adoration of the Magi' }, artist: 'Fra Angelico & Fra Filippo Lippi', year: 'c. 1440/1460', rare: false, highlight: true, note: { zh: '罕见大师联手巨幅圆形祭坛画，色彩保存极佳。', en: 'Rare collaboration between two early Renaissance giants.' }, url: 'https://www.nga.gov/artworks/41581-adoration-magi' }
+            ]
+          },
+          {
+            id: 'M6', code: 'M6', zone: 'renaissance', floor: 'main', kind: 'star',
+            title: { zh: '达·芬奇专厅 · 镇馆之宝', en: 'Leonardo da Vinci Gallery' },
+            summary: { zh: '全美洲唯一一幅达·芬奇油画真迹《吉内薇拉·德·本奇》正中独立展柜展出，双面皆有画作！', en: 'Home to the only painting by Leonardo da Vinci in the Americas, mounted freestanding to show both sides.' },
+            tip: { zh: '千万别只看正面！绕到玻璃柜背面看达·芬奇手绘的杜松与月桂纹章（拉丁铭文“美德装饰美丽”）及 1733 年列支敦士登王室红色火漆印。', en: 'Walk behind the case! The reverse shows Leonardo\'s juniper-and-laurel emblem ("Beauty Adorns Virtue") and the 1733 Liechtenstein red wax seal.' },
+            artworks: [
+              { id: 'nga-m6-1', title: { zh: '吉内薇拉·德·本奇（正反双面）', en: "Ginevra de' Benci [obverse & reverse]" }, artist: 'Leonardo da Vinci', year: 'c. 1474/1478', rare: true, highlight: true, note: { zh: '全美洲唯一达·芬奇真迹！1967 年以 500 万美元创纪录入藏，可见细腻的晕涂法与指纹痕迹。', en: 'The ONLY Leonardo da Vinci painting in the Americas. Subtle sfumato and visible artist fingerprints.' }, url: 'https://www.nga.gov/artworks/50724-ginevra-de-benci-obverse' },
+              { id: 'nga-m6-2', title: { zh: '青年肖像', en: 'Portrait of a Youth' }, artist: 'Sandro Botticelli', year: 'c. 1482/1485', rare: false, highlight: false, note: { zh: '与达·芬奇同厅的佛罗伦萨精致肖像。', en: 'Refined Florentine portrait sharing the room with Leonardo.' }, url: 'https://www.nga.gov/artworks/21-portrait-youth' }
+            ]
+          },
+          {
+            id: 'M7', code: 'M7', zone: 'renaissance', floor: 'main', kind: 'room',
+            title: { zh: '波提切利厅', en: 'Botticelli Gallery' },
+            summary: { zh: '集中展出波提切利《三博士来朝》与美第奇家族朱利亚诺肖像，线条优雅灵动。', en: 'Features Botticelli\'s luminous "Adoration of the Magi" and his portrait of Giuliano de\' Medici.' },
+            tip: { zh: '《三博士来朝》背景里的古罗马废墟与远山空间构图极美，紧邻达·芬奇厅顺路必看。', en: 'Notice the classical Roman ruins framing the Holy Family right next to M6.' },
+            artworks: [
+              { id: 'nga-m7-1', title: { zh: '三博士来朝', en: 'The Adoration of the Magi' }, artist: 'Sandro Botticelli', year: 'c. 1478/1482', rare: false, highlight: true, note: { zh: '原为俄国冬宫旧藏，被安德鲁·梅隆购入奠基 NGA。', en: 'Formerly in the Hermitage; one of Mellon\'s founding acquisitions.' }, url: 'https://www.nga.gov/artworks/24-adoration-magi' },
+              { id: 'nga-m7-2', title: { zh: '朱利亚诺·德·美第奇像', en: "Giuliano de' Medici" }, artist: 'Sandro Botticelli', year: 'c. 1478/1480', rare: false, highlight: true, note: { zh: '帕齐阴谋遇刺的美第奇家族成员纪念肖像，斑鸠象征哀悼。', en: 'Memorial portrait painted around the Pazzi Conspiracy; note the mourning turtledove.' }, url: 'https://www.nga.gov/artworks/41587-giuliano-de-medici' }
+            ]
+          },
+          {
+            id: 'M11', code: 'M11', zone: 'renaissance', floor: 'main', kind: 'special',
+            title: { zh: '特展：提香 × 塞尚 × Rozeal.', en: 'Special: Back and Forth (Titian & Cézanne)' },
+            specialUntil: { zh: '展至 2027/01/03', en: 'Through Jan 3, 2027' },
+            summary: { zh: '跨时空 4 幅大作对话特展！把威尼斯画派提香《持镜维纳斯》与原本在西翼的塞尚名作《穿红背心的男孩》放在同一展厅对话！', en: 'Cross-century focus show pairing Titian\'s "Venus with a Mirror" directly with Cézanne\'s "Boy in a Red Waistcoat" and Rozeal.' },
+            tip: { zh: '⚠️ 重要变动：如果你想找塞尚名作《穿红背心的男孩》，它明天就在东翼 M11，不在西翼印象派区！', en: 'Important: Cézanne\'s "Boy in a Red Waistcoat" is temporarily hung here in M11, not in the Impressionist wing!' },
+            artworks: [
+              { id: 'nga-m11-1', title: { zh: '持镜维纳斯', en: 'Venus with a Mirror' }, artist: 'Titian', year: 'c. 1555', rare: true, highlight: true, note: { zh: '提香最著名的裸体与织物光影神作，曾长期留在提香画室至其去世。', en: 'Titian kept this luminous masterpiece in his own studio until his death.' }, url: 'https://www.nga.gov/artworks/41-venus-mirror' },
+              { id: 'nga-m11-2', title: { zh: '穿红背心的男孩', en: 'Boy in a Red Waistcoat' }, artist: 'Paul Cézanne', year: '1888–1890', rare: true, highlight: true, note: { zh: '特展调展至此！色块与几何构图开启现代主义。', en: 'On view here for "Back and Forth" — bold red geometry heralding modernism.' }, url: 'https://www.nga.gov/exhibitions/back-and-forth' }
+            ]
+          },
+          {
+            id: 'M17', code: 'M17', zone: 'renaissance', floor: 'main', kind: 'room',
+            title: { zh: '贝利尼 & 提香 · 威尼斯画派', en: 'Bellini & Titian (Venetian)' },
+            summary: { zh: '威尼斯色彩画派里程碑《众神之宴》——先由乔瓦尼·贝利尼创作，后由弟子提香亲手重绘背景山水！', en: 'Home to "The Feast of the Gods", begun by Giovanni Bellini and later reworked in the background by Titian.' },
+            tip: { zh: '细看左侧陡峭峭壁与树林的奔放笔触，那就是提香在老师去世后补画的杰作；画中众神手捧的竟是明代青花瓷碗！', en: 'Look at the dramatic wooded cliff on the left (repainted by Titian) and the Ming blue-and-white porcelain bowls held by the gods!' },
+            artworks: [
+              { id: 'nga-m17-1', title: { zh: '众神之宴', en: 'The Feast of the Gods' }, artist: 'Giovanni Bellini & Titian', year: '1514/1529', rare: true, highlight: true, note: { zh: '两代威尼斯巨匠跨越 15 年共同完成的绝世群像，与下午亚洲馆青花瓷形成奇妙呼应。', en: 'Two Venetian masters, one canvas—a delightful prelude to Ming porcelain at the Freer!' }, url: 'https://www.nga.gov/artworks/1138-feast-gods' }
+            ]
+          },
+          {
+            id: 'M20', code: 'M20', zone: 'renaissance', floor: 'main', kind: 'star',
+            title: { zh: '拉斐尔三圣母厅', en: 'Raphael Gallery' },
+            summary: { zh: '拉斐尔巅峰杰作《阿尔巴圣母》与《小考珀圣母》《尼科利尼-考珀圣母》三幅真迹齐聚一室！', en: 'Three iconic Raphael Madonnas together in one luminous room, anchored by the circular "Alba Madonna".' },
+            tip: { zh: '《阿尔巴圣母》构图呈完美金字塔几何平衡，与小约翰手持十字架的眼神交汇极富戏剧张力。', en: 'Notice the serene triangular geometry of "The Alba Madonna" and the poignant gaze toward the reed cross.' },
+            artworks: [
+              { id: 'nga-m20-1', title: { zh: '阿尔巴圣母', en: 'The Alba Madonna' }, artist: 'Raphael', year: 'c. 1510', rare: true, highlight: true, note: { zh: '拉斐尔罗马盛期代表作，1931 年以 116 万美元天价从冬宫购得。', en: 'High Renaissance pinnacle purchased from the Hermitage in 1931.' }, url: 'https://www.nga.gov/artworks/26-alba-madonna' },
+              { id: 'nga-m20-2', title: { zh: '小考珀圣母', en: 'The Small Cowper Madonna' }, artist: 'Raphael', year: 'c. 1505', rare: false, highlight: true, note: { zh: '佛罗伦萨时期极清澈温柔的圣母子，背景教堂为其故乡乌尔比诺。', en: 'Luminous Florentine-period Madonna with Urbino\'s church in the background.' }, url: 'https://www.nga.gov/artworks/1218-small-cowper-madonna' }
+            ]
+          },
+          {
+            id: 'M39', code: 'M39', zone: 'dutch', floor: 'main', kind: 'star',
+            title: { zh: '早期尼德兰 · 扬·凡·艾克厅', en: 'Early Netherlandish · Van Eyck' },
+            summary: { zh: '油画先驱扬·凡·艾克《天使报喜》真迹在展，大天使加百列彩虹色羽翼与金色倒写拉丁语令人窒息。', en: 'Jan van Eyck\'s breathtaking "Annunciation", glowing with jewel-like oil glazes and upside-down Latin gold inscriptions.' },
+            tip: { zh: '凑近看圣母口中飘向大天使的金色拉丁铭文是倒写的——因为那是说给天上上帝看的！', en: 'Look closely: Mary\'s golden Latin reply is painted upside down so God above can read it!' },
+            artworks: [
+              { id: 'nga-m39-1', title: { zh: '天使报喜', en: 'The Annunciation' }, artist: 'Jan van Eyck', year: 'c. 1434/1436', rare: true, highlight: true, note: { zh: '现存仅约 20 件扬·凡·艾克真迹之一，显微镜级建筑与织锦细节。', en: 'One of only ~20 surviving Van Eycks worldwide; astonishing microscopic detail.' }, url: 'https://www.nga.gov/artworks/46-annunciation' },
+              { id: 'nga-m39-2', title: { zh: '圣维罗尼卡（正反双面）', en: 'Saint Veronica [obverse/reverse]' }, artist: 'Hans Memling', year: 'c. 1470/1475', rare: false, highlight: false, note: { zh: '同厅精妙双面佛兰德斯祭坛板画。', en: 'Exquisite double-sided Flemish panel in the same gallery.' }, url: 'https://www.nga.gov/artworks/41649-saint-veronica-obverse' }
+            ]
+          },
+          {
+            id: 'M50', code: 'M50', zone: 'dutch', floor: 'main', kind: 'star',
+            title: { zh: '维米尔三杰圣殿', en: 'Vermeer Gallery (All 3 On View!)' },
+            summary: { zh: '全世界仅存约 35 幅维米尔真迹，明天 M50 展厅一次能看齐三幅巅峰神作：《持天平的女子》《戴红帽的女孩》《写信的女子》！', en: 'Only ~35 Vermeers exist worldwide—tomorrow M50 displays THREE together: "Woman Holding a Balance", "Girl with the Red Hat", and "A Lady Writing".' },
+            tip: { zh: '注意《持天平的女子》手中的天平其实是空的，她身后的画是《最后的审判》，象征精神与物质间的静谧平衡；《戴红帽的女孩》画幅极小却光彩夺目。', en: 'Notice the balance pans are empty in front of a Last Judgment painting; "Girl with the Red Hat" is tiny yet electric with scarlet and lapis light.' },
+            artworks: [
+              { id: 'nga-m50-1', title: { zh: '持天平的女子', en: 'Woman Holding a Balance' }, artist: 'Johannes Vermeer', year: 'c. 1664', rare: true, highlight: true, note: { zh: '维米尔光影与构图公认的最高杰作之一，极度静谧。', en: 'Widely ranked among Vermeer\'s greatest meditations on light and stillness.' }, url: 'https://www.nga.gov/artworks/1236-woman-holding-balance' },
+              { id: 'nga-m50-2', title: { zh: '戴红帽的女孩', en: 'Girl with the Red Hat' }, artist: 'Johannes Vermeer', year: 'c. 1669', rare: true, highlight: true, note: { zh: '维米尔罕见的木板油画，朱红帽檐与散景高光仿佛现代相机镜头。', en: 'Rare panel work by Vermeer with camera-obscura specular highlights.' }, url: 'https://www.nga.gov/artworks/60-girl-red-hat' },
+              { id: 'nga-m50-3', title: { zh: '写信的女子', en: 'A Lady Writing' }, artist: 'Johannes Vermeer', year: 'c. 1665', rare: true, highlight: true, note: { zh: '明黄貂毛短袄与珍珠耳环，与《戴珍珠耳环的少女》神韵相通。', en: 'Luminous yellow satin jacket and pearl earrings echoing Delft\'s quiet elegance.' }, url: 'https://www.nga.gov/artworks/46437-lady-writing' }
+            ]
+          },
+          {
+            id: 'M51', code: 'M51', zone: 'dutch', floor: 'main', kind: 'room',
+            title: { zh: '伦勃朗晚年肖像厅', en: 'Rembrandt Late Masterpieces' },
+            summary: { zh: '伦勃朗破产后所绘的震撼《1659 年自画像》与悲剧杰作《卢克丽霞》同厅在展（旁厅 M48 另有《波兰贵族》）。', en: 'Rembrandt\'s deeply moving 1659 "Self-Portrait" painted after bankruptcy, alongside his tragic "Lucretia" (more Rembrandts next door in M48).' },
+            tip: { zh: '凑近看自画像额头与脸颊的厚涂颜料，53 岁的沧桑与尊严几乎穿透画布。⚠️ 注：《磨坊》目前未展出。', en: 'Study the thick impasto across his brow—raw vulnerability and dignity. Note: "The Mill" is currently off view.' },
+            artworks: [
+              { id: 'nga-m51-1', title: { zh: '自画像（1659）', en: 'Self-Portrait (1659)' }, artist: 'Rembrandt van Rijn', year: '1659', rare: false, highlight: true, note: { zh: '伦勃朗晚年最具灵魂穿透力的自画像之一。', en: 'One of Rembrandt\'s most psychologically gripping late self-portraits.' }, url: 'https://www.nga.gov/artworks/79-self-portrait' },
+              { id: 'nga-m51-2', title: { zh: '卢克丽霞', en: 'Lucretia' }, artist: 'Rembrandt van Rijn', year: '1664', rare: false, highlight: true, note: { zh: '深邃明暗对比下的古典悲剧瞬间。', en: 'Luminous chiaroscuro capturing a poignant classical tragedy.' }, url: 'https://www.nga.gov/artworks/83-lucretia' }
+            ]
+          },
+          {
+            id: 'M80', code: 'M80', zone: 'impressionism', floor: 'main', kind: 'room',
+            title: { zh: '莫奈光影系列厅', en: 'Monet Series Gallery' },
+            summary: { zh: '一次对比多幅莫奈《鲁昂大教堂》与雾中《滑铁卢桥》不同时辰光影变幻！', en: 'Compare multiple Monet "Rouen Cathedral" facades and atmospheric London "Waterloo Bridge" views side by side.' },
+            tip: { zh: '退后两三步看鲁昂大教堂石雕在蓝紫阴影与暖金阳光中的颤动感，效果翻倍！', en: 'Step back 8–10 feet to watch the cathedral masonry dissolve into shimmering violet and gold light.' },
+            artworks: [
+              { id: 'nga-m80-1', title: { zh: '鲁昂大教堂 · 西立面（阳光与阴天双作）', en: 'Rouen Cathedral, West Façade (Pair)' }, artist: 'Claude Monet', year: '1894', rare: false, highlight: true, note: { zh: '印象派光色实验教科书级作品。', en: 'Textbook Impressionist study of shifting daylight.' }, url: 'https://www.nga.gov/artworks/46524-rouen-cathedral-west-facade' },
+              { id: 'nga-m80-2', title: { zh: '滑铁卢桥（日落/灰日/黄昏系列）', en: 'Waterloo Bridge Series' }, artist: 'Claude Monet', year: '1903–1904', rare: false, highlight: true, note: { zh: '伦敦工业雾霾被莫奈画成梦幻粉紫交响。', en: 'London fog transformed into dreamy pastel symphonies.' }, url: 'https://www.nga.gov/artists/1726-claude-monet/artworks' }
+            ]
+          },
+          {
+            id: 'M83', code: 'M83', zone: 'impressionism', floor: 'main', kind: 'star',
+            title: { zh: '梵高五杰 & 德加厅', en: 'Van Gogh (5 Works!) & Degas' },
+            summary: { zh: '明天 M83 一口展出 5 幅梵高油画巅峰：《1889 自画像》《玫瑰》《慕斯梅》《奥维尔绿色麦田》《普罗旺斯农舍》，同厅还有德加《舞蹈课》！', en: 'Five major Van Gogh canvases all on view together—1889 Self-Portrait, Roses, La Mousmé, Green Wheat Fields, Farmhouse in Provence—plus Degas\'s Dance Lesson.' },
+            tip: { zh: '梵高《1889 自画像》是他留给母亲的画作，也是唯一一幅手持调色板的后期自画像，笔触如火焰般旋转。', en: 'Van Gogh painted this 1889 Self-Portrait at Saint-Rémy holding his palette—swirling flame-like brushwork.' },
+            artworks: [
+              { id: 'nga-m83-1', title: { zh: '自画像（1889）', en: 'Self-Portrait (1889)' }, artist: 'Vincent van Gogh', year: '1889', rare: true, highlight: true, note: { zh: '圣雷米精神病院时期标志性自画像，笔触极具力量。', en: 'Iconic Saint-Rémy self-portrait with electric swirling brushwork.' }, url: 'https://www.nga.gov/artworks/106382-self-portrait' },
+              { id: 'nga-m83-2', title: { zh: '玫瑰', en: 'Roses' }, artist: 'Vincent van Gogh', year: '1890', rare: false, highlight: true, note: { zh: '原本的粉红颜料随百年时光褪为纯净象牙白，更添凄美。', en: 'Originally vibrant pink, faded over a century into serene ivory white.' }, url: 'https://www.nga.gov/artworks/72377-roses' },
+              { id: 'nga-m83-3', title: { zh: '奥维尔绿色麦田 / 慕斯梅', en: 'Green Wheat Fields, Auvers / La Mousmé' }, artist: 'Vincent van Gogh', year: '1888–1890', rare: false, highlight: true, note: { zh: '阿尔勒与奥维尔生命最后两年的炽烈风景与少女肖像。', en: 'Radiant Arles portrait and final-summer Auvers landscape.' }, url: 'https://www.nga.gov/artists/1349-vincent-van-gogh/artworks' }
+            ]
+          },
+          {
+            id: 'M85', code: 'M85', zone: 'impressionism', floor: 'main', kind: 'star',
+            title: { zh: '莫奈《撑阳伞》& 雷诺阿厅', en: 'Monet Parasol & Renoir' },
+            summary: { zh: 'NGA 人气最高展厅！莫奈《撑阳伞的女人》与雷诺阿《持水壶的女孩》《舞者》《滚铁环的女孩》齐聚一堂。', en: 'The crowd-favorite Impressionist room: Monet\'s iconic "Woman with a Parasol" alongside Renoir\'s "A Girl with a Watering Can" and "The Dancer".' },
+            tip: { zh: '莫奈仰拍妻子卡米耶迎风转身，裙摆下被草地反射出的淡淡翠绿反光是印象派色彩奇迹。', en: 'Notice the fresh green grass reflections bouncing up onto Camille\'s white dress in Monet\'s windswept composition.' },
+            artworks: [
+              { id: 'nga-m85-1', title: { zh: '撑阳伞的女人（莫奈夫人与儿子）', en: 'Woman with a Parasol - Madame Monet and Her Son' }, artist: 'Claude Monet', year: '1875', rare: true, highlight: true, note: { zh: '印象派最家喻户晓的夏日微风瞬间，全馆必打卡！', en: 'Arguably the most beloved Impressionist outdoor portrait in America.' }, url: 'https://www.nga.gov/artworks/61379-woman-parasol-madame-monet-and-her-son' },
+              { id: 'nga-m85-2', title: { zh: '持水壶的女孩', en: 'A Girl with a Watering Can' }, artist: 'Auguste Renoir', year: '1876', rare: false, highlight: true, note: { zh: '雷诺阿最甜美明媚的花园童年肖像。', en: 'Sun-dappled garden portrait in Renoir\'s radiant blue-and-gold palette.' }, url: 'https://www.nga.gov/artworks/46681-girl-watering-can' }
+            ]
+          },
+          {
+            id: 'M89', code: 'M89', zone: 'impressionism', floor: 'main', kind: 'room',
+            title: { zh: '马奈巅峰厅（M89–M90）', en: 'Édouard Manet Gallery (M89–M90)' },
+            summary: { zh: '现代绘画之父马奈的《铁路》《老乐师》《歌剧院假面舞会》及邻厅 M90《死去的斗牛士》全部在展！', en: 'Manet\'s modernist landmark "The Railway", "The Old Musician", and "Masked Ball at the Opera" (plus "The Dead Toreador" next door in M90).' },
+            tip: { zh: '看《铁路》里那道黑色铁栏杆把优雅女子与蒸汽火车割裂开来——正是 19 世纪巴黎现代生活的隐喻。', en: 'The black iron railing divides leisured Paris from the billowing steam of the industrial Gare Saint-Lazare.' },
+            artworks: [
+              { id: 'nga-m89-1', title: { zh: '铁路（圣拉扎尔车站）', en: 'The Railway' }, artist: 'Édouard Manet', year: '1873', rare: false, highlight: true, note: { zh: '马奈标志性模特维多琳·默朗出镜，打破传统叙事的现代杰作。', en: 'Featuring Manet\'s muse Victorine Meurent; a landmark of modern Parisian life.' }, url: 'https://www.nga.gov/artworks/43624-railway' },
+              { id: 'nga-m89-2', title: { zh: '老乐师 / 歌剧院假面舞会', en: 'The Old Musician / Masked Ball at the Opera' }, artist: 'Édouard Manet', year: '1862 / 1873', rare: false, highlight: true, note: { zh: '同厅两幅大尺幅巴黎世相群像。', en: 'Two monumental scenes of 19th-century Parisian society.' }, url: 'https://www.nga.gov/artworks/46635-old-musician' }
+            ]
+          },
+          {
+            id: 'G3', code: 'G3', zone: 'ground', floor: 'ground', kind: 'star',
+            title: { zh: '底层彩蛋：德加蜡塑《十四岁小舞者》真身', en: 'Ground Floor Gem: Degas Wax Original' },
+            summary: { zh: '全世界几十座博物馆展的都是后人翻铸的青铜版，只有华盛顿 NGA 底层 G3 藏着德加亲手捏制的唯一蜂蜡原件！', en: 'While museums worldwide display posthumous bronze casts, NGA Ground Floor G3 holds the ONLY original pigmented beeswax sculpture sculpted by Degas himself!' },
+            tip: { zh: '从西翼印象派看完下楼梯只需 2 分钟！走近看她真实的马尾发辫、棉纱舞裙和亚麻舞鞋，震撼远超青铜版。', en: 'Just 2 minutes downstairs from the Impressionist wing—look closely at the real human hair, satin ribbon, and fabric tutu.' },
+            artworks: [
+              { id: 'nga-g3-1', title: { zh: '十四岁小舞者（全球唯一原版蜂蜡真迹）', en: 'Little Dancer Aged Fourteen (Original Wax)' }, artist: 'Edgar Degas', year: '1878–1881', rare: true, highlight: true, note: { zh: '1881 年第六届印象派展震动巴黎的原件真身！同厅 G3/G4 还有数十件德加原版蜡塑。', en: 'The exact sculpture that shocked Paris in 1881! Surrounded by Degas\'s original wax studies in G3–G4.' }, url: 'https://www.nga.gov/artworks/110292-little-dancer-aged-fourteen' }
+            ]
+          },
+          {
+            id: 'G23', code: 'G23', zone: 'ground', floor: 'ground', kind: 'special',
+            title: { zh: '冬季新展：Tinker Tinker 版画工坊', en: 'New Show: Tinker Tinker (Printmakers)' },
+            specialUntil: { zh: '12/19 刚开幕 · 展至 2027/06/13', en: 'Opened Dec 19 · Through Jun 13, 2027' },
+            summary: { zh: '三天前（12/19）刚开幕的底层版画特展，揭秘艺术家如何通过刻版与多次套印反复打磨画面。', en: 'Opened just days ago on Dec 19, exploring how printmakers experiment across plates and states.' },
+            tip: { zh: '如果在底层吃午饭或看德加蜡塑有富余 10 分钟，可顺路速览。', en: 'Easy 10-minute bonus stop if you are already on the Ground Floor.' },
+            artworks: [
+              { id: 'nga-g23-1', title: { zh: 'Tinker Tinker: Printmakers at Work 特展', en: 'Tinker Tinker: Printmakers at Work' }, artist: 'Special Exhibition', year: '2026–2027', rare: false, highlight: false, note: { zh: '免费免预约，展示铜版/木刻/石版工艺演进。', en: 'Free admission, showcasing printmaking craft.' }, url: 'https://www.nga.gov/exhibitions/tinker-tinker' }
+            ]
+          },
+          {
+            id: 'G30', code: 'G30', zone: 'ground', floor: 'ground', kind: 'special',
+            title: { zh: '特展：Remember Me 早期摄影', en: 'Special: Remember Me (Early Photography)' },
+            specialUntil: { zh: '展至 2027/03/14', en: 'Through Mar 14, 2027' },
+            summary: { zh: '19–20 世纪珍贵非裔美国人早期肖像摄影展，呈现百余年前的银版与私人相册记忆。', en: 'Rare 19th- and early 20th-century portraits of African American life and entrepreneurship.' },
+            tip: { zh: '与 G23 同在底层，免费免预约。', en: 'Located on the Ground Floor near the Sculpture Galleries.' },
+            artworks: [
+              { id: 'nga-g30-1', title: { zh: 'Remember Me 早期肖像摄影特展', en: 'Remember Me: Early Photography' }, artist: 'Special Exhibition', year: '2026–2027', rare: false, highlight: false, note: { zh: '冬季高口碑摄影特展。', en: 'Acclaimed winter photography exhibition.' }, url: 'https://www.nga.gov/exhibitions/remember-me' }
+            ]
+          }
+        ],
+        route: {
+          duration: { zh: '75–90 分钟（纯逛西馆精品，零折返）', en: '75–90 min (West Building Highlights, Zero Backtrack)' },
+          steps: [
+            { roomId: 'M6', time: '00–15 min', label: { zh: '6th St 进馆上主层 → M4 圆形圣画 → M6 达·芬奇（正反面！）→ M7 波提切利', en: 'Enter 6th St → Main Floor → M4 → M6 Da Vinci (front & back!) → M7 Botticelli' } },
+            { roomId: 'M11', time: '15–25 min', label: { zh: 'M11 提香《持镜维纳斯》× 塞尚《穿红背心的男孩》冬季特展', en: 'M11 Special Show: Titian Venus × Cézanne Boy in a Red Waistcoat' } },
+            { roomId: 'M20', time: '25–38 min', label: { zh: 'M17 贝利尼/提香《众神之宴》→ M20 拉斐尔三圣母同厅', en: 'M17 Feast of the Gods → M20 Three Raphael Madonnas' } },
+            { roomId: 'M50', time: '38–55 min', label: { zh: '穿中庭往西北 → M39 凡·艾克《天使报喜》→ M50 维米尔三杰 → M51 伦勃朗自画像', en: 'Cross Rotunda → M39 Van Eyck → M50 All 3 Vermeers → M51 Rembrandt' } },
+            { roomId: 'M85', time: '55–78 min', label: { zh: '西翼高潮：M83 梵高五幅 → M80 莫奈教堂 → M85 莫奈《撑阳伞》& 雷诺阿 → M89 马奈《铁路》', en: 'West Wing Finale: M83 Five Van Goghs → M80 Monet → M85 Parasol & Renoir → M89 Manet' } },
+            { roomId: 'G3', time: '78–85 min', label: { zh: '下楼梯 2 分钟彩蛋：底层 G3 看全球唯一德加蜂蜡《十四岁小舞者》真迹 → 南门出步行去亚洲馆', en: '2-min downstairs bonus: G3 Original Wax Degas Little Dancer → Exit Mall side toward Asian Art Museum' } }
+          ],
+          pathMain: ['M4', 'M6', 'M7', 'M11', 'M17', 'M20', 'M39', 'M50', 'M51', 'M83', 'M80', 'M85', 'M89']
+        },
+        amenities: [
+          { icon: '🚪', title: { zh: '开放入口（避坑 7th St！）', en: 'Open Entrances (7th St Closed!)' }, desc: { zh: '⚠️ 7th St 入口暂停关闭！请从 6th St & Constitution Ave NW（无障碍）或国家广场南侧 Madison Dr 入口进馆。', en: '7th St entrance is CLOSED. Use 6th St & Constitution Ave NW (accessible) or the National Mall (Madison Dr) entrance.' } },
+          { icon: '🍽️', title: { zh: '午间简餐 · Cascade Café', en: 'Lunch · Cascade Café' }, desc: { zh: '位于西馆与东馆之间的地下连廊（Concourse），紧邻瀑布墙与网红光之隧道《Multiverse》，汤品/沙拉/热三明治约 30 分钟解决。', en: 'Located in the underground Concourse between West & East Buildings right by the waterfall and Multiverse light tunnel.' } },
+          { icon: '🧥', title: { zh: '免费存包/羽绒服寄存', en: 'Free Coat & Bag Check' }, desc: { zh: '西馆 6th St 入口与国家广场入口底层均设免费 Checkroom，大背包与厚大衣可寄存轻装看画。', en: 'Free coat and bag checks at the Ground Floor entrances (6th St & Mall side).' } },
+          { icon: '🚻', title: { zh: '洗手间 & 休息长椅', en: 'Restrooms & Seating' }, desc: { zh: '底层入口大厅、地下连廊餐厅旁，以及主层东西两侧喷泉花园中庭（Garden Courts）均设有充足长椅与洗手间。', en: 'Ground floor lobbies, Concourse café area, and main floor Garden Courts (plenty of quiet benches).' } },
+          { icon: '🚶', title: { zh: '前往下一站：亚洲艺术馆', en: 'Next Stop: Asian Art Museum' }, desc: { zh: '从西馆南门（Mall 侧）出来横穿大草坪向西南步行约 13–14 分钟（1.0 km，顺路经过重开的赫希洪雕塑园）。', en: 'Exit Mall side and walk SW across the National Mall (~13–14 min, 1.0 km, passing the newly reopened Hirshhorn Sculpture Garden).' } }
+        ]
+      },
+
+      freer: {
+        id: 'freer',
+        title: { zh: '史密森尼亚洲艺术馆 · 西馆 + 东馆', en: 'National Museum of Asian Art · West + East' },
+        subtitle: {
+          zh: '弗利尔西馆（佛像/青铜/书画/孔雀厅）+ 室内地下直通萨克勒东馆 B1（藏传佛堂/江户金漆/全美独家卢浮宫特展）。',
+          en: 'Freer West (Buddhist art, bronzes, Chinese painting, Peacock Room) + indoor tunnel to Sackler East B1 (Tibetan Shrine, Gold Lacquer, Louvre Islamic Art).'
+        },
+        hours: { zh: '12/22 周二 10:00–17:30 开放 · 免费', en: 'Tue 12/22 10:00–17:30 · Free' },
+        searchPlaceholder: { zh: '搜孔雀厅、卢舍那、青铜、藏传、漆器、卢浮宫', en: 'Search Peacock, Cosmic Buddha, Tibetan, Lacquer, Louvre' },
+        verifyNote: {
+          zh: '已核查 asia.si.edu 实况：西馆孔雀厅已复原康熙青花且 14:15 有免费导览；地下直通东馆 B1 全美独家卢浮宫特展展至 1/18！',
+          en: 'Verified Dec 22 on asia.si.edu: Peacock Room blue-and-white restored (free 2:15 PM tour); indoor tunnel links to East B1 Louvre show (through Jan 18)!'
+        },
+        offViewAlerts: [
+          {
+            zh: '💡 明天专属彩蛋：12/22 周二 14:15–15:15 有免费的「The Peacock Room at 150」官方讲解（西馆问讯处集合，无需预约），正好衔接你从 NGA 走过来的时间！',
+            en: 'Tomorrow\'s Bonus (Tue 12/22): Free docent tour "The Peacock Room at 150" at 2:15–3:15 PM (meet at West Building Info Desk, walk-up).'
+          },
+          {
+            zh: '🚇 西馆 ↔ 东馆地下室内直通：逛完西馆 G12 孔雀厅后，走地下通道直达萨克勒东馆 B1（免出室外受冻、免二次安检），全美独家《卢浮宫伊斯兰珍品》特展仅展至 2027/01/18！',
+            en: 'Indoor Underground Tunnel (West ↔ East): After G12 Peacock Room, walk indoors to Sackler East B1 (no cold walk or re-screening). Only US venue for Louvre Islamic Art (through Jan 18, 2027)!'
+          },
+          {
+            zh: '⚠️ 隔壁红砖地标「史密森尼城堡 Smithsonian Castle」目前闭馆翻修，只能看外观；西馆中国书画（G13/G15）按季轮展，具体单幅以现场展签为准。',
+            en: 'Nearby Smithsonian Castle is closed for renovation. Light-sensitive Chinese paintings in G13/G15 rotate seasonally.'
+          }
+        ],
+        zones: [
+          { id: 'all', code: '西馆', codeEn: 'WEST', label: { zh: '弗利尔西馆全景', en: 'Freer West Loop' }, desc: { zh: '单层围绕意式柱廊庭院（G12–G19），60–65 分钟零上下楼逛完良渚玉、青铜、北齐佛像、书画与孔雀厅。', en: 'Single-floor loop around the courtyard (G12–G19): jades, bronzes, Buddhist art, paintings & Peacock Room (60–65 min).' }, floor: 'freer', count: 8 },
+          { id: 'buddhist_bronze', code: '北翼', codeEn: 'NORTH', label: { zh: '佛像 · 青铜 · 古玉', en: 'Buddhist, Bronze, Jade' }, desc: { zh: 'G16–G19：北齐卢舍那法界人中像、响堂山石窟浮雕、粟特人石棺床、商周青铜礼器与良渚玉器。', en: 'G16–G19: Cosmic Buddha, Xiangtangshan reliefs, Sogdian funerary couch, Shang-Zhou bronzes & Liangzhu jades.' }, floor: 'freer', count: 4 },
+          { id: 'painting_ceramic', code: '东翼', codeEn: 'EAST', label: { zh: '书画 · 陶瓷', en: 'Painting & Ceramics' }, desc: { zh: 'G13–G15：中国历代书画轮展、明清宫廷与文人雅器、高丽翡翠青瓷。', en: 'G13–G15: Rotating Chinese paintings & calligraphy, Ming-Qing court ceramics, and Goryeo celadon.' }, floor: 'freer', count: 3 },
+          { id: 'peacock', code: '东南', codeEn: 'G12', label: { zh: '孔雀厅（G12）', en: 'Peacock Room (G12)' }, desc: { zh: '全馆绝对顶流！惠斯勒 1876 蓝金孔雀壁画餐厅 × 清康熙青花瓷满架复原陈设。', en: 'The museum\'s signature masterpiece: Whistler\'s 1876–77 blue-and-gold room filled with Kangxi blue-and-white porcelain.' }, floor: 'freer', count: 1 },
+          { id: 'sackler', code: '东馆B1', codeEn: 'EAST B1', label: { zh: '萨克勒东馆 · 卢浮宫/佛堂', en: 'Sackler East · Louvre & Shrine' }, desc: { zh: '西馆地下通道直达！同一层（B1/S1）连看三大王炸：G26 藏传无玻璃佛堂、G25 江户金漆新展、G23–G24 全美独家卢浮宫伊斯兰珍品特展（仅需 25–30 分钟）。', en: 'Direct indoor tunnel from Freer! All 3 highlights sit on Sublevel 1 (B1): G26 Tibetan Shrine, G25 Edo Gold Lacquer & G23–G24 Louvre Islamic Art (25–30 min).' }, floor: 'sackler', count: 3 }
+        ],
+        rooms: [
+          {
+            id: 'G19', code: 'G19', zone: 'buddhist_bronze', floor: 'freer', kind: 'star',
+            title: { zh: '古玉殿堂：良渚与商周礼玉', en: 'Afterlife: Ancient Chinese Jades' },
+            summary: { zh: '约 80 件新石器时代至汉代顶级古玉常设展出，尤以距今 5000 年的良渚文化玉琮、玉璧、神人兽面纹玉器最为震撼。', en: '~80 extraordinary jades spanning the Neolithic Liangzhu culture (3300–2250 BCE) through the Bronze Age—ritual cong tubes, bi discs, and ceremonial blades.' },
+            tip: { zh: '凑近微光展柜看良渚玉琮表面细如发丝的阴线神徽刻纹，以及商代玉戈温润的沁色。', en: 'Lean close to see hairline Neolithic engravings on the Liangzhu cong tubes and ceremonial jade halberds.' },
+            artworks: [
+              { id: 'freer-g19-1', title: { zh: '良渚文化玉琮 & 礼玉璧群', en: 'Liangzhu Culture Jade Cong & Bi Discs' }, artist: '新石器时代良渚文化', year: 'c. 3300–2250 BCE', rare: true, highlight: true, note: { zh: '弗利尔亲藏的世界级良渚礼玉体系，海外罕见完整度。', en: 'One of the finest Liangzhu Neolithic jade collections outside China.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' },
+              { id: 'freer-g19-2', title: { zh: '商周玉戈与礼仪玉戚', en: 'Ceremonial Jade Halberd (Ge) & Axe' }, artist: '商—西周', year: 'c. 1300–900 BCE', rare: false, highlight: true, note: { zh: '刃薄如纸、抛光如镜的青铜时代权力礼器。', en: 'Razor-thin, mirror-polished ceremonial blades of Bronze Age elites.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G18', code: 'G18', zone: 'buddhist_bronze', floor: 'freer', kind: 'star',
+            title: { zh: '商周青铜礼器重器厅', en: 'Ancient Chinese Bronzes' },
+            summary: { zh: '海外最负盛名的中国青铜器殿堂！集中呈现安阳殷墟商晚期与西周早期祭祀重器：方彝、觥、尊、鼎、爵、钺，范铸纹饰繁复到极致。', en: 'One of the largest and finest ancient Chinese bronze collections outside China, rich in late Shang (Anyang) and early Western Zhou royal vessels.' },
+            tip: { zh: '重点看青铜器表面浮雕的饕餮纹（兽面纹）、雷纹地底与内壁铭文，每件皆为 3000 年前块范铸造巅峰。', en: 'Study the crisp taotie animal masks, spiral leiwen grounds, and cast clan inscriptions inside the vessels.' },
+            artworks: [
+              { id: 'freer-g18-1', title: { zh: '商晚—西周青铜礼器群（方彝 / 觥 / 尊 / 鼎）', en: 'Late Shang & Western Zhou Ritual Bronzes' }, artist: '安阳殷墟及王室作坊', year: 'c. 1300–950 BCE', rare: true, highlight: true, note: { zh: '商代青铜兽面纹觥、令方彝等级别重器常设坐镇，依遗嘱永不外借。', en: 'Monumental Shang-Zhou ritual wine & food vessels—permanently on view in Washington.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G17', code: 'G17', zone: 'buddhist_bronze', floor: 'freer', kind: 'star',
+            title: { zh: '净土之约：北齐大佛 & 响堂山石窟', en: 'Promise of Paradise: Chinese Buddhist Art' },
+            summary: { zh: '全馆最震撼的中国佛教雕塑殿堂！镇馆神作北齐「卢舍那法界人中像」（Cosmic Buddha）与河北南响堂山第二窟北齐巨幅浮雕同厅在展。', en: 'Breathtaking 6th-century Chinese Buddhist sculpture hall: the Northern Qi "Cosmic Buddha" and monumental Xiangtangshan Cave Temple limestone reliefs.' },
+            tip: { zh: '一定要在「卢舍那法界人中像」袈裟前细看：胸口刻着双龙盘绕的须弥山，中段是佛陀传记，最下摆竟是拥挤的地狱受刑图——整件袈裟就是一部三维佛教宇宙地图！', en: 'Scan the Cosmic Buddha\'s robe from top to hem: Mount Sumeru coiled by dragons on the chest, the Buddha\'s life below, and hell scenes at the hem—an entire cosmos carved in stone!' },
+            artworks: [
+              { id: 'freer-g17-1', title: { zh: '北齐卢舍那法界人中像（Cosmic Buddha）', en: 'Cosmic Buddha (Realms of Existence)' }, artist: '北齐 · 河南安阳一带', year: '550–577 CE', rare: true, highlight: true, note: { zh: '公元 6 世纪石雕奇迹，凹槽内至今可见微弱原始彩绘残迹。', en: 'Sixth-century limestone masterpiece retaining traces of original mineral pigment.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' },
+              { id: 'freer-g17-2', title: { zh: '南响堂山第二窟《诸佛菩萨聚会》巨幅浮雕', en: 'Gathering of Buddhas & Bodhisattvas (Xiangtangshan Cave 2)' }, artist: '北齐 · 河北峰峰南响堂山', year: '550–577 CE', rare: true, highlight: true, note: { zh: '馆藏编号 F1921.1，高浮雕飞天、莲台与说法圣众极具雕塑张力。', en: 'Accession F1921.1—monumental Northern Qi imperial cave-temple relief.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G16', code: 'G16', zone: 'buddhist_bronze', floor: 'freer', kind: 'star',
+            title: { zh: '丝路交融：北齐粟特人石棺床', en: 'Center of the World: China & the Silk Road' },
+            summary: { zh: '1923 年开馆即展出的丝绸之路国宝——北齐粟特贵族汉白玉石棺床浮雕，波斯萨珊联珠纹与中式佛教莲花博山炉同框！', en: 'A Silk Road icon on view since 1923: marble Northern Qi funerary couch made for a Sogdian merchant-noble in China.' },
+            tip: { zh: '细看正面 8 个联珠圆环里的胡人乐师与胡旋舞者，以及侧面石板上从丝路传入中国的曲项琵琶！', en: 'Look for the eight Persian-style beaded medallions with Sogdian dancers, and the bent-neck Silk Road lute (ancestor of the Chinese pipa) on the side slab.' },
+            artworks: [
+              { id: 'freer-g16-1', title: { zh: '北齐粟特人乐舞石棺床浮雕', en: 'Funerary Couch with Sogdian Musicians & Dancers' }, artist: '北齐 · 疑似安阳/北响堂山', year: '550–577 CE', rare: true, highlight: true, note: { zh: '同组石板散落科隆、波士顿、巴黎吉美与弗利尔，此处为最精华主面板。', en: 'Sister panels are split across Boston, Paris, and Cologne; Freer holds the centerpiece.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G15', code: 'G15', zone: 'painting_ceramic', floor: 'freer', kind: 'room',
+            title: { zh: '中国古代书画与雅器轮展厅', en: 'Treasures of Chinese Art (Paintings & Calligraphy)' },
+            summary: { zh: '弗利尔珍藏数千件宋元明清书画，因纸绢避光保护每半年轮展；12 月正值「Treasures of Chinese Art」展期，呈现经典立轴、手卷笔墨与文房雅器。', en: 'Rotating exhibitions of Song, Yuan, Ming, and Qing brush paintings, handscrolls, and calligraphy—12/2026 features Treasures of Chinese Art.' },
+            tip: { zh: '展厅灯光较暗以保护古绢纸，给眼睛 10 秒适应就能看清极为细腻的墨韵、印章与历代藏家题跋。', en: 'Allow your eyes a moment in the low conservation lighting to savor the ink washes and collector colophons.' },
+            artworks: [
+              { id: 'freer-g15-1', title: { zh: '历代中国书画轮展（手卷 / 立轴 / 书法）', en: 'Chinese Paintings & Calligraphy Rotation' }, artist: '宋元明清名家轮展', year: '10th–19th c.', rare: false, highlight: true, note: { zh: '弗利尔书画馆藏堪称北美前三（宋元明清书画轮换展出）。', en: 'Among the top 3 collections of classical Chinese painting in North America.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G14', code: 'G14', zone: 'painting_ceramic', floor: 'freer', kind: 'room',
+            title: { zh: '顺路惊艳：高丽青瓷展厅', en: 'Arts of Korea (Goryeo Celadon)' },
+            summary: { zh: '从 G15 走去 G13 的必经小厅，集中展示弗利尔珍爱的韩国高丽王朝翡翠色镶嵌青瓷，3 分钟顺路极养眼。', en: 'Compact corridor gallery between G15 and G13 showcasing luminous jade-green Goryeo dynasty inlaid celadon.' },
+            tip: { zh: '高丽青瓷的“翡色”釉面与云鹤镶嵌工艺与中国宋代汝官哥窑遥相呼应。', en: 'Compare the kingfisher-green celadon glazes with Chinese Song dynasty ceramics next door.' },
+            artworks: [
+              { id: 'freer-g14-1', title: { zh: '高丽青瓷镶嵌云鹤梅瓶与茶器', en: 'Goryeo Inlaid Celadon Vessels' }, artist: '高丽王朝', year: '12th–13th c.', rare: false, highlight: false, note: { zh: '顺路 3 分钟即可欣赏完毕。', en: 'Effortless 3-minute stop along the east wing.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G13', code: 'G13', zone: 'painting_ceramic', floor: 'freer', kind: 'room',
+            title: { zh: '明清宫廷与文人书画陶瓷厅', en: 'Ming & Qing Court & Scholar Arts' },
+            summary: { zh: '14–20 世纪明清帝王官窑与文人书画并置展出（12/9 刚举办策展人 Jan Stuart 专场导览），紧邻孔雀厅！', en: 'Ceramics and paintings from China\'s last two dynasties (Ming & Qing), pairing imperial porcelains with scholar-class silk paintings right next to the Peacock Room.' },
+            tip: { zh: '先看 G13 里的明永宣/清康熙官窑青花与绢本设色，再一步跨入隔壁 G12 孔雀厅，感受中国瓷器如何震撼 19 世纪伦敦美学界！', en: 'Viewing Ming-Qing porcelains in G13 right before stepping into the Peacock Room (G12) reveals how Chinese ceramics transformed 19th-century Western design.' },
+            artworks: [
+              { id: 'freer-g13-1', title: { zh: '明清官窑瓷器与绢本设色画', en: 'Ming & Qing Imperial Porcelains & Silk Paintings' }, artist: '景德镇官窑 / 明清画师', year: '14th–19th c.', rare: false, highlight: true, note: { zh: '涵盖明宣德青花花口盘、清代文人雅集绢本画等馆藏精品。', en: 'Highlights include Ming Xuande blue-and-white dishes and Qing silk paintings.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G12', code: 'G12', zone: 'peacock', floor: 'freer', kind: 'special',
+            title: { zh: '孔雀厅 · 蓝与金的交响（150 周年）', en: 'The Peacock Room (150th Anniversary)' },
+            specialUntil: { zh: '已恢复康熙青花满架陈设！', en: 'Restored Leyland Blue-and-White!' },
+            summary: { zh: '全馆绝对必看！美国大师惠斯勒 1876–77 年在伦敦私宅暴走创作的蓝金孔雀餐厅，现已恢复莱兰原貌：壁炉与窗墙为清康熙青花瓷真品，另两壁为景德镇当代复刻青花，壁炉上悬《瓷国公主》！', en: 'Whistler\'s famed 1876–77 London dining room in Prussian blue and gold leaf—since Sept 2025 restored to Leyland\'s original look with Kangxi blue-and-white porcelains on two walls and Jingdezhen reproductions on the others.' },
+            tip: { zh: '站在房间正中环顾四周：南墙上是两只激烈搏斗的金色孔雀（惠斯勒暗讽雇主“艺术与金钱之战”），北墙壁炉上是引发整场装修风波的《瓷国公主》！明天 14:15 有免费官方讲解。', en: 'Stand in the center: facing you on the south wall are the two fighting gold peacocks ("Art and Money"), opposite Whistler\'s "Princess from the Land of Porcelain" over the hearth!' },
+            artworks: [
+              { id: 'freer-g12-1', title: { zh: '孔雀厅：蓝与金的和谐 × 清康熙青花瓷', en: 'Harmony in Blue and Gold: The Peacock Room' }, artist: 'James McNeill Whistler', year: '1876–1877', rare: true, highlight: true, note: { zh: '连墙带顶从伦敦整体拆运至华盛顿的室内艺术奇迹，2026 正值创作 150 周年。', en: 'Dismantled from London and rebuilt in DC; celebrating its 150th anniversary in 2026.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' },
+              { id: 'freer-g12-2', title: { zh: '瓷国公主（壁炉正上方）', en: 'The Princess from the Land of Porcelain' }, artist: 'James McNeill Whistler', year: '1863–1865', rare: true, highlight: true, note: { zh: '整座孔雀厅最初正是为了衬托这幅挂在壁炉上的名画而诞生！', en: 'The painting that sparked Whistler\'s radical transformation of the entire dining room.' }, url: 'https://asia.si.edu/explore-art-culture/collections/' }
+            ]
+          },
+          {
+            id: 'G26', code: 'G26', zone: 'sackler', floor: 'sackler', kind: 'star',
+            title: { zh: '东馆B1 · 藏传佛教圣殿（无玻璃沉浸空间）', en: 'East B1 · The Tibetan Buddhist Shrine Room' },
+            summary: { zh: '萨克勒东馆镇馆沉浸空间！1:1 复原藏族贵族家庭佛堂，汇聚 200+ 件 13–20 世纪鎏金铜佛、唐卡、丝绸幢幡、彩绘经箱与法器，全场不设玻璃展柜与墙面文字标签！', en: 'Signature immersive recreation of a Tibetan aristocratic household shrine housing 200+ 13th–early 20th c. gilt-bronze Buddhas, thangkas, silk hangings, and ritual objects—with NO glass cases or wall labels.' },
+            tip: { zh: '在摇曳的酥油灯式微光与真实藏传僧侣诵经声中静坐片刻！刚看完西馆 G17 公元 6 世纪北齐石雕佛像，再踏入东馆 G26 鎏金藏传密宗佛堂，形成绝妙的时空对比；厅外互动电子屏可查每尊造像详介（约 5–10 分钟）。', en: 'Sit under flickering butter-lamp lighting accompanied by monastic chanting—an extraordinary contrast with Freer West\'s 6th-century stone Buddhas in G17! Digital kiosks outside provide full labels (5–10 min).' },
+            artworks: [
+              { id: 'freer-g26-1', title: { zh: '藏传佛教家庭佛堂（200+ 尊鎏金铜佛、唐卡与法器）', en: 'Tibetan Buddhist Shrine Room (200+ Gilt-Bronze Deities & Thangkas)' }, artist: '西藏 / 汉藏 / 蒙古 / 尼泊尔（Alice S. Kandell 藏）', year: '13th–early 20th c.', rare: true, highlight: true, note: { zh: '无玻璃隔挡的裸眼沉浸佛堂，从西馆走地下通道过来仅 2 分钟。', en: 'Unobstructed, glass-free Buddhist altar space just 2 minutes from Freer via the underground connector.' }, url: 'https://www.si.edu/exhibitions/tibetan-buddhist-shrine-room:event-exhib-6593' }
+            ]
+          },
+          {
+            id: 'G25', code: 'G25', zone: 'sackler', floor: 'sackler', kind: 'special',
+            title: { zh: '东馆B1 · 流金溢彩：江户日本莳绘金漆器新展', en: 'East B1 · Adorned in Gold: Japanese Lacquer' },
+            specialUntil: { zh: '11/21 新展 · 展至 2028/01/02', en: 'Opened Nov 21 · Through Jan 2, 2028' },
+            summary: { zh: '一个月前（2026/11/21）刚揭幕的重磅漆艺新展（Jacqueline Avant 珍藏）！集中呈现日本江户时代（1603–1868）黑漆撒金“莳绘”（maki-e）工艺巅峰：发簪、梳篦、砚盒、香合与华丽公主轿辇！', en: 'Opened Nov 21, 2026: Edo-period (1603–1868) black-and-gold maki-e ("sprinkled picture") lacquerware from the Jacqueline Avant Collection—hairpins, combs, writing boxes, incense containers, and an ornate princess palanquin.' },
+            tip: { zh: '恰好位于 G26 藏传佛堂与 G23–G24 卢浮宫特展正中间！顺路 8–10 分钟近距离细看黑漆上撒出的微米级立体金粉山水与贵族“乘物”公主轿。', en: 'Right between G26 and G23–G24—take 8–10 minutes to admire the shimmering gold-dust landscapes and the gilded princess palanquin (norimono).' },
+            artworks: [
+              { id: 'freer-g25-1', title: { zh: '江户黑金莳绘漆器群 & 贵族公主轿辇（乘物）', en: 'Edo Gold Maki-e Lacquerware & Princess Palanquin (Norimono)' }, artist: '日本江户时代漆艺大师（Jacqueline Avant 藏）', year: '1603–1868', rare: false, highlight: true, note: { zh: '11 月底刚开幕的精致漆器特展，黑与金的华丽质感极其上镜。', en: 'Freshly opened showcase of luminous Edo-period gold-on-black lacquer artistry.' }, url: 'https://www.si.edu/exhibitions/adorned-gold-japanese-lacquer-jacqueline-avant-collection:event-exhib-6884' }
+            ]
+          },
+          {
+            id: 'G23-24', code: 'G23–24', zone: 'sackler', floor: 'sackler', kind: 'special',
+            title: { zh: '东馆B1 · 全美独家：来自卢浮宫的伊斯兰艺术杰作', en: 'East B1 · From the Louvre: Masterpieces of Islamic Art' },
+            specialUntil: { zh: '全美独家 · 展至 2027/01/18', en: 'Only US Venue · Through Jan 18, 2027' },
+            summary: { zh: '全美仅此一站、距撤展已不足 4 周！巴黎卢浮宫首次向美国借出 26 件横跨 7–19 世纪（西班牙至印度）的镇馆级伊斯兰艺术杰作，紧凑高密度，15–20 分钟即可一次看尽精华！', en: 'ONLY US venue—closing Jan 18, 2027! For the first time in the US, the Musée du Louvre lends 26 extraordinary Islamic art masterpieces (7th–19th c., Spain to India) in a tight, high-impact two-gallery exhibition.' },
+            tip: { zh: '重点打卡奥斯曼伊兹尼克《孔雀彩釉大盘》（1540–1555）——弗利尔先生本人 1903 年在巴黎就曾亲眼赏鉴过这件大盘，如今跨越百年在他自己的博物馆里与西馆“孔雀厅”隔空呼应！', en: 'Spot the Ottoman Iznik Peacock Plate (1540–1555)—Charles Lang Freer saw this very plate in Paris in 1903, creating a remarkable cross-gallery echo with the Peacock Room!' },
+            artworks: [
+              { id: 'freer-g23-1', title: { zh: '奥斯曼伊兹尼克《孔雀纹彩釉大盘》', en: 'Ottoman Iznik Peacock Plate' }, artist: '土耳其伊兹尼克窑（卢浮宫借展）', year: '1540–1555', rare: true, highlight: true, note: { zh: '钴蓝、松石绿与灰釉绘就灵动孔雀；1903 年弗利尔曾在巴黎亲眼赏鉴此盘！', en: 'Cobalt, turquoise & gray underglaze masterpiece seen by Charles Lang Freer in Paris in 1903.' }, url: 'https://www.si.edu/exhibitions/louvre-masterpieces-islamic-art:event-exhib-6892' },
+              { id: 'freer-g23-2', title: { zh: '叙利亚-埃及嵌银铜盆 / 安达卢西亚铜狮 / 波斯国王珠宝巨像', en: 'Syrian-Egyptian Silver-Inlaid Basin, Andalusian Bronze Lion & Persian King Portrait' }, artist: '巴黎卢浮宫伊斯兰艺术部 26 件借展珍品', year: '7th–19th c.', rare: true, highlight: true, note: { zh: '马穆鲁克嵌银人物金属大盆、神秘的西班牙安达卢西亚青铜狮与缀满宝石细节的巨幅波斯王像齐聚 G23–G24。', en: 'Mamluk/Ayyubid silver-inlaid basin, enigmatic Andalusian bronze lion, and a monumental jewel-covered Persian royal portrait.' }, url: 'https://www.si.edu/exhibitions/louvre-masterpieces-islamic-art:event-exhib-6892' }
+            ]
+          }
+        ],
+        route: {
+          duration: { zh: '90–100 分钟（西馆 65 分 + 地下直通东馆 B1 约 25–30 分）', en: '90–100 min (Freer West 65m + Sackler East B1 25–30m via Tunnel)' },
+          steps: [
+            { roomId: 'G19', time: '00–10 min', label: { zh: '国家广场北门进西馆 → 向东直奔 G19 良渚古玉与商周玉戈（顺赏意式中心庭院）', en: 'Enter Mall North Door → Head East to G19 Liangzhu Jades & Ceremonial Blades' } },
+            { roomId: 'G18', time: '10–20 min', label: { zh: 'G18 商周青铜礼器殿堂：安阳殷墟方彝、觥、尊、鼎与铭文重器', en: 'G18 Ancient Chinese Bronzes: Shang Anyang & Western Zhou royal ritual vessels' } },
+            { roomId: 'G17', time: '20–35 min', label: { zh: 'G17 北齐「卢舍那法界人中像」（细看袈裟宇宙浮雕！）& 南响堂山石窟巨幅浮雕', en: 'G17 Northern Qi Cosmic Buddha (read the robe!) & Xiangtangshan Cave 2 Relief' } },
+            { roomId: 'G16', time: '35–42 min', label: { zh: 'G16 北齐粟特人乐舞石棺床（胡人胡旋舞、联珠纹与丝路曲项琵琶）', en: 'G16 Sogdian Marble Funerary Couch (Silk Road musicians & pipa)' } },
+            { roomId: 'G15', time: '42–53 min', label: { zh: '南转东翼：G15 中国古代书画轮展 → G14 顺扫高丽青瓷 → G13 明清书画与官窑瓷器', en: 'Turn South into East Wing: G15 Chinese Paintings → G14 Korean Celadon → G13 Ming-Qing Arts' } },
+            { roomId: 'G12', time: '53–65 min', label: { zh: '西馆压轴 G12 孔雀厅（蓝金壁画 + 康熙青花瓷！14:15 可蹭免费导览）→ 下室内地下通道往东馆', en: 'West Finale G12 Peacock Room (Blue & Gold + Kangxi porcelain; free 2:15 PM tour!) → Take indoor tunnel to East B1' } },
+            { roomId: 'G26', time: '65–80 min', label: { zh: '【东馆 B1】地下直通免出室外 → G26 藏传佛教无玻璃圣殿（酥油灯/诵经声）→ G25 江户黑金莳绘漆器新展', en: '[East B1] Indoor tunnel (no re-screening) → G26 Tibetan Buddhist Shrine Room → G25 Adorned in Gold Edo Lacquer' } },
+            { roomId: 'G23-24', time: '80–98 min', label: { zh: '【东馆压轴】G23–G24 全美独家《卢浮宫伊斯兰珍品》26 件国宝（伊兹尼克孔雀盘！）→ 上楼出 1050 东馆 Pavilion 回 Hilton 或看日落', en: '[East Finale] G23–G24 Only-US-Venue Louvre Islamic Art (Iznik Peacock Plate!) → Exit Sackler Pavilion (8 min to Hilton)' } }
+          ],
+          pathFreer: ['G19', 'G18', 'G17', 'G16', 'G15', 'G14', 'G13', 'G12'],
+          pathSackler: ['G26', 'G25', 'G23-24']
+        },
+        amenities: [
+          { icon: '🚇', title: { zh: '西馆 ↔ 东馆地下室内直通通道', en: 'Indoor Underground Connector (West ↔ East)' }, desc: { zh: '弗利尔西馆东南角（近 G12 孔雀厅 / 南门大厅）设电梯与楼梯通往地下一层连廊，室内直达萨克勒东馆 B1 展厅（G26/G25/G23–24），无需出室外吹冷风，也不用重新过安检！', en: 'Stairs and elevators near Freer\'s South Lobby / G12 connect indoors to Sackler Sublevel 1 (G26/G25/G23–24)—no walking outside in winter and no second security check.' } },
+          { icon: '🚪', title: { zh: '西馆入口 & 东馆出口位置', en: 'West Entry & East Pavilion Exit' }, desc: { zh: '从 NGA 过来建议进西馆北门（Jefferson Dr SW）；逛完东馆 B1 可直接上楼从东馆 Pavilion（1050 Independence Ave SW，Enid A. Haupt Garden 花园侧）出馆！', en: 'Enter Freer from the Mall North Door (Jefferson Dr SW) when coming from NGA; exit via the Sackler Pavilion (1050 Independence Ave SW, Haupt Garden side) after finishing East B1.' } },
+          { icon: '🎤', title: { zh: '明天（12/22）免费官方讲解', en: 'Free Docent Tours Tomorrow (12/22)' }, desc: { zh: '12:00–13:00 日本艺术导览；14:15–15:15「孔雀厅 150 周年」专题导览（西馆问讯处直接集合，免费免预约）。', en: '12:00 PM Arts of Japan; 2:15 PM "The Peacock Room at 150" (walk-up at West Building Information Desk, free).' } },
+          { icon: '🧥', title: { zh: '免费自助存包柜 & 洗手间', en: 'Free Lockers & Restrooms' }, desc: { zh: '西馆大厅与地下连廊均设免费储物柜与洗手间；如果打算从东馆 Pavilion 离开，记得不要把大衣忘在西馆存包柜哦（馆内无餐厅，建议先在 NGA 用午餐）。', en: 'Free lockers & restrooms in Freer and the underground concourse (remember to retrieve items if exiting via Sackler!). No café inside—eat at NGA beforehand.' } },
+          { icon: '🌅', title: { zh: '出馆无缝衔接：纪念碑日落 / 8 分钟回 Hilton', en: 'Next Stop: Monument Sunset / 8 Min to Hilton' }, desc: { zh: '从东馆 Pavilion（1050 Independence Ave SW）或西馆南门出馆，向南沿 10th St 步行仅 8 分钟直回 Hilton 酒店；若去拍 16:50 日落，向西穿过国家广场步行 10–12 分钟直达华盛顿纪念碑！', en: 'From Sackler Pavilion (1050 Independence Ave SW), it is an 8-min walk south back to Hilton, or a 10–12 min walk west to the Washington Monument for the ~4:50 PM sunset.' } }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'dc_museums_guide_2026_1222_seen_v1';
+    let state = {
+      museum: 'nga',
+      lang: 'zh',
+      tab: 'onview',
+      zone: 'all',
+      selectedRoom: null,
+      search: '',
+      showRoute: false,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      seen: loadSeen()
+    };
+
+    function loadSeen() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch (e) { return {}; }
+    }
+    function saveSeen() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.seen)); }
+      catch (e) {}
+    }
+
+    function t(obj) {
+      if (typeof obj === 'string') return obj;
+      return obj?.[state.lang] ?? obj?.zh ?? '';
+    }
+    function ui(key) { return I18N[state.lang][key]; }
+    function getMuseum() { return MUSEUMS[state.museum]; }
+    function getAllArtworks(museum) {
+      return museum.rooms.flatMap(r => r.artworks.map(a => ({ ...a, room: r })));
+    }
+    function isRoomSeen(room) {
+      return room.artworks.length > 0 && room.artworks.some(a => state.seen[a.id]);
+    }
+
+    function toggleArtworkSeen(artId, e) {
+      if (e) e.stopPropagation();
+      if (state.seen[artId]) delete state.seen[artId];
+      else state.seen[artId] = true;
+      saveSeen();
+      renderAll();
+    }
+
+    function switchMuseum(id) {
+      if (state.museum === id) return;
+      state.museum = id;
+      state.zone = 'all';
+      state.selectedRoom = null;
+      state.search = '';
+      state.showRoute = (state.tab === 'route');
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear').classList.remove('visible');
+      renderAll();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      state.selectedRoom = null;
+      if (tab === 'route') state.showRoute = true;
+      renderAll();
+    }
+
+    function selectZone(zoneId) {
+      state.zone = zoneId;
+      state.selectedRoom = null;
+      const z = getMuseum().zones.find(x => x.id === zoneId);
+      if (z && z.floor === 'ground') state.showRoute = false;
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      renderAll();
+    }
+
+    function selectRoom(roomId) {
+      const m = getMuseum();
+      const room = m.rooms.find(r => r.id === roomId);
+      if (!room) return;
+      const prevZone = state.zone;
+      state.selectedRoom = roomId;
+      if (state.museum === 'nga') {
+        if (room.floor === 'ground' && state.zone !== 'ground') state.zone = 'ground';
+        else if (room.floor === 'main' && state.zone === 'ground') state.zone = room.zone;
+      } else if (state.museum === 'freer') {
+        if (room.floor === 'sackler' && state.zone !== 'sackler') state.zone = 'sackler';
+        else if (room.floor === 'freer' && state.zone === 'sackler') state.zone = room.zone;
+      }
+      if (state.zone !== prevZone) {
+        state.zoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+      }
+      renderAll();
+      document.getElementById('sidebar-content').scrollTop = 0;
+    }
+
+    function clearRoomSelection() {
+      state.selectedRoom = null;
+      renderAll();
+    }
+
+    function handleSearch(val) {
+      state.search = val.trim().toLowerCase();
+      document.getElementById('search-clear').classList.toggle('visible', !!state.search);
+      if (state.search) state.selectedRoom = null;
+      renderSidebar();
+      renderMap();
+    }
+
+    function clearSearch() {
+      state.search = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear').classList.remove('visible');
+      renderSidebar();
+      renderMap();
+    }
+
+    function toggleRouteOverlay() {
+      state.showRoute = !state.showRoute;
+      if (state.showRoute && state.museum === 'nga' && state.zone === 'ground') state.zone = 'all';
+      renderAll();
+    }
+
+    function clampPan() {
+      if (state.zoom <= 1.02) {
+        state.panX = 0;
+        state.panY = 0;
+        return;
+      }
+      const vp = document.getElementById('map-viewport');
+      const w = vp ? vp.clientWidth : 600;
+      const h = vp ? vp.clientHeight : 360;
+      const maxX = Math.max(40, (w * (state.zoom - 1)) / 2 + 24);
+      const maxY = Math.max(30, (h * (state.zoom - 1)) / 2 + 24);
+      state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
+      state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
+    }
+
+    function zoomMap(delta) {
+      state.zoom = Math.max(1, Math.min(2.8, +(state.zoom + delta).toFixed(2)));
+      clampPan();
+      applyMapTransform();
+    }
+
+    function resetMapView() {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      applyMapTransform();
+    }
+
+    function applyMapTransform() {
+      const stage = document.getElementById('svg-stage');
+      const vp = document.getElementById('map-viewport');
+      if (stage) stage.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
+      if (vp) vp.classList.toggle('is-zoomed', state.zoom > 1.02);
+    }
+
+    (function initMapPan() {
+      const vp = document.getElementById('map-viewport');
+      const stage = document.getElementById('svg-stage');
+      let suppressClickUntil = 0;
+      let lastTouchTime = 0;
+
+      function setPanning(active) {
+        vp.classList.toggle('is-panning', active);
+        if (stage) stage.classList.toggle('is-panning', active);
+      }
+
+      // Suppress accidental room click immediately after a pan or pinch gesture
+      vp.addEventListener('click', e => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      // ===== Touch (iOS Safari / WKWebView / Android) =====
+      let touchMode = 'idle'; // 'idle' | 'pan' | 'pinch'
+      let touchMoved = false;
+      let tStartX = 0, tStartY = 0, tOrigX = 0, tOrigY = 0;
+      let pStartDist = 1, pStartZoom = 1, pStartPanX = 0, pStartPanY = 0, pStartMidX = 0, pStartMidY = 0;
+
+      function getTouchDist(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      vp.addEventListener('touchstart', e => {
+        lastTouchTime = Date.now();
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const [t1, t2] = e.touches;
+          touchMode = 'pinch';
+          touchMoved = true;
+          pStartDist = Math.max(10, getTouchDist(t1, t2));
+          pStartZoom = state.zoom;
+          pStartPanX = state.panX;
+          pStartPanY = state.panY;
+          pStartMidX = (t1.clientX + t2.clientX) / 2;
+          pStartMidY = (t1.clientY + t2.clientY) / 2;
+          setPanning(true);
+        } else if (e.touches.length === 1) {
+          const t1 = e.touches[0];
+          touchMode = state.zoom > 1.02 ? 'pan' : 'idle';
+          touchMoved = false;
+          tStartX = t1.clientX;
+          tStartY = t1.clientY;
+          tOrigX = state.panX;
+          tOrigY = state.panY;
+        }
+      }, { passive: false });
+
+      vp.addEventListener('touchmove', e => {
+        lastTouchTime = Date.now();
+        if (touchMode === 'pinch' && e.touches.length === 2) {
+          e.preventDefault();
+          const [t1, t2] = e.touches;
+          const dist = Math.max(10, getTouchDist(t1, t2));
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+          const nextZoom = Math.max(1, Math.min(2.8, +(pStartZoom * (dist / pStartDist)).toFixed(3)));
+          const rect = vp.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const ratio = nextZoom / pStartZoom;
+          state.zoom = nextZoom;
+          state.panX = (midX - cx) - ((pStartMidX - cx) - pStartPanX) * ratio;
+          state.panY = (midY - cy) - ((pStartMidY - cy) - pStartPanY) * ratio;
+          clampPan();
+          applyMapTransform();
+        } else if (touchMode === 'pan' && e.touches.length === 1) {
+          const t1 = e.touches[0];
+          const dx = t1.clientX - tStartX;
+          const dy = t1.clientY - tStartY;
+          if (!touchMoved && Math.hypot(dx, dy) > 7) {
+            touchMoved = true;
+            setPanning(true);
+          }
+          if (touchMoved) {
+            e.preventDefault();
+            state.panX = tOrigX + dx;
+            state.panY = tOrigY + dy;
+            clampPan();
+            applyMapTransform();
+          }
+        }
+      }, { passive: false });
+
+      function endTouch(e) {
+        lastTouchTime = Date.now();
+        if (touchMode === 'pinch' || touchMoved) {
+          suppressClickUntil = Date.now() + 350;
+        }
+        if (e.touches && e.touches.length === 1 && state.zoom > 1.02) {
+          const t1 = e.touches[0];
+          touchMode = 'pan';
+          touchMoved = true;
+          tStartX = t1.clientX;
+          tStartY = t1.clientY;
+          tOrigX = state.panX;
+          tOrigY = state.panY;
+        } else {
+          touchMode = 'idle';
+          touchMoved = false;
+          setPanning(false);
+          clampPan();
+          applyMapTransform();
+        }
+      }
+      vp.addEventListener('touchend', endTouch, { passive: true });
+      vp.addEventListener('touchcancel', endTouch, { passive: true });
+
+      // ===== Desktop Mouse Pan & Wheel Zoom =====
+      let mDown = false, mMoved = false, mStartX = 0, mStartY = 0, mOrigX = 0, mOrigY = 0;
+
+      vp.addEventListener('mousedown', e => {
+        if (e.button !== 0 || Date.now() < lastTouchTime + 500) return;
+        mDown = true;
+        mMoved = false;
+        mStartX = e.clientX;
+        mStartY = e.clientY;
+        mOrigX = state.panX;
+        mOrigY = state.panY;
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!mDown) return;
+        const dx = e.clientX - mStartX;
+        const dy = e.clientY - mStartY;
+        if (!mMoved && Math.hypot(dx, dy) > 5) {
+          mMoved = true;
+          setPanning(true);
+        }
+        if (mMoved && state.zoom > 1.02) {
+          state.panX = mOrigX + dx;
+          state.panY = mOrigY + dy;
+          clampPan();
+          applyMapTransform();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!mDown) return;
+        if (mMoved && state.zoom > 1.02) {
+          suppressClickUntil = Date.now() + 250;
+        }
+        mDown = false;
+        mMoved = false;
+        setPanning(false);
+      });
+
+      vp.addEventListener('wheel', e => {
+        if (window.innerWidth <= 960 && !e.ctrlKey) return;
+        e.preventDefault();
+        zoomMap(e.deltaY < 0 ? 0.16 : -0.16);
+      }, { passive: false });
+    })();
+
+    function renderChrome() {
+      const m = getMuseum();
+      const allArts = getAllArtworks(m);
+      const seenCount = allArts.filter(a => state.seen[a.id]).length;
+
+      document.getElementById('btn-museum-nga').classList.toggle('active', state.museum === 'nga');
+      document.getElementById('btn-museum-freer').classList.toggle('active', state.museum === 'freer');
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+      });
+
+      document.getElementById('museum-title').textContent = t(m.title);
+      document.getElementById('museum-subtitle').textContent = t(m.subtitle);
+      document.getElementById('museum-hours').textContent = t(m.hours);
+      document.getElementById('lang-toggle').textContent = ui('langBtn');
+      document.getElementById('search-input').placeholder = t(m.searchPlaceholder);
+      document.getElementById('checked-pill').textContent = `${ui('checkedProgress')} ${seenCount}/${allArts.length}`;
+      document.getElementById('side-verify-note').textContent = t(m.verifyNote);
+      document.getElementById('zone-col-label').textContent = state.museum === 'nga' ? ui('zoneColNga') : ui('zoneColFreer');
+
+      document.querySelectorAll('#tabs-bar .swiss-tab').forEach(btn => {
+        const k = btn.getAttribute('data-tab');
+        btn.textContent = I18N[state.lang].tabs[k];
+        btn.classList.toggle('active', state.tab === k);
+      });
+
+      const rBtn = document.getElementById('btn-route-toggle');
+      rBtn.textContent = state.showRoute ? ui('routeBtnOn') : ui('routeBtnOff');
+      rBtn.classList.toggle('active', state.showRoute);
+
+      const activeZone = m.zones.find(z => z.id === state.zone) || m.zones[0];
+      document.getElementById('map-badge').textContent = `${t(m.title)} · ${t(activeZone.label)}`;
+      document.getElementById('map-hint').textContent = `— ${ui('clickRoomHint')}`;
+
+      const stack = document.getElementById('zone-stack');
+      stack.innerHTML = m.zones.map(z => {
+        const active = z.id === state.zone;
+        const code = state.lang === 'zh' ? z.code : z.codeEn;
+        return `
+          <button type="button" onclick="selectZone('${z.id}')" class="floor-card ${active ? 'active' : ''}">
+            <div style="min-width:0;">
+              <div class="floor-code">${code}</div>
+              <div class="floor-sub">${t(z.label)}</div>
+            </div>
+            <span class="floor-count">${z.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      const activeCard = stack.querySelector && stack.querySelector('.floor-card.active');
+      if (activeCard && stack.scrollWidth > stack.clientWidth) {
+        const targetLeft = activeCard.offsetLeft - (stack.clientWidth - activeCard.offsetWidth) / 2;
+        stack.scrollLeft = Math.max(0, targetLeft);
+      }
+    }
+
+    function matchesSearchRoom(room, q) {
+      if (!q) return true;
+      const hay = [
+        room.code, room.title.zh, room.title.en, room.summary.zh, room.summary.en,
+        ...room.artworks.flatMap(a => [a.title.zh, a.title.en, a.artist, a.note.zh, a.note.en])
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    }
+
+    function renderSidebar() {
+      const m = getMuseum();
+      const el = document.getElementById('sidebar-content');
+
+      if (state.selectedRoom) {
+        const r = m.rooms.find(x => x.id === state.selectedRoom);
+        if (r) {
+          el.innerHTML = `
+            <div class="stack-md">
+              <button onclick="clearRoomSelection()" class="back-btn">${ui('backToList')}</button>
+
+              <div class="detail-head">
+                <div class="badge-group">
+                  <span class="badge badge-code ${r.kind === 'special' ? 'special' : ''}">${r.code}</span>
+                  <span class="badge badge-onview">${ui('onViewBadge')}</span>
+                  ${r.specialUntil ? `<span class="badge badge-rare">${t(r.specialUntil)}</span>` : ''}
+                </div>
+                <h2 class="detail-title">${t(r.title)}</h2>
+                <p class="row-desc">${t(r.summary)}</p>
+              </div>
+
+              <div class="tip-box">
+                <div class="tip-title">💡 ${ui('viewingTip')}</div>
+                <div>${t(r.tip)}</div>
+              </div>
+
+              <div class="stack-sm">
+                <div class="section-kicker">${ui('roomArtworks')}</div>
+                ${r.artworks.map(a => {
+                  const seen = !!state.seen[a.id];
+                  return `
+                    <div class="art-card ${seen ? 'seen' : ''}">
+                      <div class="art-card-top">
+                        <div style="min-width:0;">
+                          <div class="badge-group">
+                            ${a.rare ? `<span class="badge badge-rare">${ui('rareBadge')}</span>` : ''}
+                            <span class="year-mono">${a.year}</span>
+                          </div>
+                          <div class="row-title">${t(a.title)}</div>
+                          <div class="artist-line">${a.artist}</div>
+                        </div>
+                        <button onclick="toggleArtworkSeen('${a.id}', event)" class="check-btn ${seen ? 'seen' : ''}">
+                          ${seen ? ui('checkedArtwork') : ui('checkArtwork')}
+                        </button>
+                      </div>
+                      <p class="row-desc">${t(a.note)}</p>
+                      <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="ext-link">${ui('officialLink')}</a>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      if (state.search) {
+        const matched = m.rooms.filter(r => matchesSearchRoom(r, state.search));
+        el.innerHTML = matched.length
+          ? `<div class="list-divider">${matched.map(renderRoomListItem).join('')}</div>`
+          : `<div class="empty-box">${ui('searchEmpty')}</div>`;
+        return;
+      }
+
+      if (state.tab === 'onview') {
+        const activeZone = m.zones.find(z => z.id === state.zone) || m.zones[0];
+        const rooms = state.zone === 'all'
+          ? m.rooms.filter(r => state.museum === 'nga' ? r.floor === 'main' : r.floor === 'freer')
+          : m.rooms.filter(r => r.zone === state.zone);
+
+        el.innerHTML = `
+          <div class="stack-md">
+            <div>
+              <h2 class="zone-heading">${t(activeZone.label)}</h2>
+              <p class="zone-desc">${t(activeZone.desc)}</p>
+            </div>
+
+            <div class="alert-box">
+              <div class="alert-title">${ui('offViewTitle')}</div>
+              ${m.offViewAlerts.map(al => `<div>• ${t(al)}</div>`).join('')}
+            </div>
+
+            <div class="list-divider">
+              ${rooms.map(renderRoomListItem).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.tab === 'rare') {
+        const rares = getAllArtworks(m).filter(a => a.rare);
+        el.innerHTML = `
+          <div class="stack-sm">
+            <div class="zone-desc">${state.lang === 'zh' ? '全馆最不可替代的国宝/孤品级藏品（点击卡片可定位展厅）。' : 'Irreplaceable, one-of-a-kind works in this building (click to highlight room).'}</div>
+            <div class="list-divider">${rares.map(renderArtworkRow).join('')}</div>
+          </div>
+        `;
+      } else if (state.tab === 'highlights') {
+        const highs = getAllArtworks(m).filter(a => a.highlight);
+        el.innerHTML = `
+          <div class="stack-sm">
+            <div class="zone-desc">${state.lang === 'zh' ? '按观展顺路排列的 12/22 必看打卡清单，勾选进度会自动保存在浏览器中。' : 'Ordered checklist of must-see masterpieces verified on view Dec 22. Progress saves automatically.'}</div>
+            <div class="list-divider">${highs.map(renderArtworkRow).join('')}</div>
+          </div>
+        `;
+      } else if (state.tab === 'route') {
+        el.innerHTML = `
+          <div class="stack-sm">
+            <div class="route-banner">
+              <div class="route-kicker">${ui('routeStart')}</div>
+              <div class="route-duration">${t(m.route.duration)}</div>
+            </div>
+            ${m.route.steps.map((s, idx) => {
+              const stepRoom = m.rooms.find(r => r.id === s.roomId);
+              const stepCode = stepRoom ? stepRoom.code : s.roomId;
+              return `
+                <div onclick="selectRoom('${s.roomId}')" class="route-step">
+                  <div class="row-top">
+                    <div class="badge-group">
+                      <span class="step-num">${idx + 1}</span>
+                      <span class="step-room">${stepCode}</span>
+                    </div>
+                    <span class="step-time">${s.time}</span>
+                  </div>
+                  <p class="row-desc" style="color:#1F2937;font-weight:600;">${t(s.label)}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.tab === 'amenities') {
+        el.innerHTML = `
+          <div class="stack-sm">
+            ${m.amenities.map(am => `
+              <div class="amenity-card">
+                <div class="amenity-title">${am.icon} ${t(am.title)}</div>
+                <p class="row-desc">${t(am.desc)}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderRoomListItem(r) {
+      const seenCount = r.artworks.filter(a => state.seen[a.id]).length;
+      const total = r.artworks.length;
+      return `
+        <div onclick="selectRoom('${r.id}')" class="room-row">
+          <div class="row-top">
+            <div class="badge-group">
+              <span class="badge badge-code ${r.kind === 'special' ? 'special' : ''}">${r.code}</span>
+              <span class="badge badge-onview">${ui('onViewBadge')}</span>
+              ${r.specialUntil ? `<span class="badge-special-text">${t(r.specialUntil)}</span>` : ''}
+            </div>
+            <span class="row-count ${seenCount === total && total > 0 ? 'done' : ''}">${seenCount}/${total}</span>
+          </div>
+          <div class="row-title">${t(r.title)}</div>
+          <p class="row-desc">${t(r.summary)}</p>
+        </div>
+      `;
+    }
+
+    function renderArtworkRow(a) {
+      const seen = !!state.seen[a.id];
+      return `
+        <div onclick="selectRoom('${a.room.id}')" class="room-row">
+          <div class="art-card-top">
+            <div style="min-width:0;">
+              <div class="badge-group">
+                <span class="badge badge-code">${a.room.code}</span>
+                ${a.rare ? `<span class="badge badge-rare">${ui('rareBadge')}</span>` : ''}
+                <span class="year-mono">${a.year}</span>
+              </div>
+              <div class="row-title">${t(a.title)}</div>
+              <div class="artist-line">${a.artist}</div>
+              <p class="row-desc">${t(a.note)}</p>
+            </div>
+            <button onclick="toggleArtworkSeen('${a.id}', event)" class="check-btn ${seen ? 'seen' : ''}">
+              ${seen ? '✓' : '+'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function roomFill(room) {
+      if (isRoomSeen(room)) return '#DCFCE7';
+      if (room.kind === 'special') return '#F7D6CC';
+      if (room.kind === 'star') return '#FEF3C7';
+      return '#C6D2F7';
+    }
+
+    function isRoomDimmed(room) {
+      if (state.search) return !matchesSearchRoom(room, state.search);
+      if (state.selectedRoom) return room.id !== state.selectedRoom;
+      if (state.zone !== 'all' && room.zone !== state.zone) return true;
+      return false;
+    }
+
+    function renderMap() {
+      const stage = document.getElementById('svg-stage');
+      if (state.museum === 'nga') {
+        stage.innerHTML = state.zone === 'ground' ? buildNgaGroundSvg() : buildNgaMainSvg();
+      } else {
+        stage.innerHTML = state.zone === 'sackler' ? buildSacklerSvg() : buildFreerSvg();
+      }
+      applyMapTransform();
+    }
+
+    function buildNgaMainSvg() {
+      const m = MUSEUMS.nga;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const boxes = [
+        // West Wing — Impressionism
+        { id: 'M89', x: 64,  y: 96,  w: 96,  h: 72, tag: { zh: '马奈《铁路》', en: 'Manet' } },
+        { id: 'M85', x: 64,  y: 176, w: 96,  h: 78, tag: { zh: '莫奈撑阳伞/雷诺阿', en: 'Monet/Renoir' } },
+        { id: 'M83', x: 168, y: 96,  w: 98,  h: 72, tag: { zh: '梵高 5 幅!', en: '5 Van Goghs' } },
+        { id: 'M80', x: 168, y: 176, w: 98,  h: 78, tag: { zh: '莫奈鲁昂教堂', en: 'Monet Series' } },
+        // Central-North Wing — Northern & Dutch
+        { id: 'M51', x: 298, y: 96,  w: 94,  h: 72, tag: { zh: '伦勃朗自画像', en: 'Rembrandt' } },
+        { id: 'M50', x: 400, y: 96,  w: 102, h: 72, tag: { zh: '维米尔三杰!', en: '3 Vermeers!' } },
+        { id: 'M39', x: 510, y: 96,  w: 94,  h: 72, tag: { zh: '凡·艾克报喜', en: 'Van Eyck' } },
+        // East Wing — Italian Renaissance (6th St side)
+        { id: 'M20', x: 636, y: 96,  w: 96,  h: 72, tag: { zh: '拉斐尔三圣母', en: 'Raphael ×3' } },
+        { id: 'M17', x: 740, y: 96,  w: 96,  h: 72, tag: { zh: '众神之宴', en: 'Bellini/Titian' } },
+        { id: 'M7',  x: 636, y: 176, w: 96,  h: 78, tag: { zh: '波提切利', en: 'Botticelli' } },
+        { id: 'M11', x: 740, y: 176, w: 96,  h: 78, tag: { zh: '特展:提香×塞尚', en: 'Titian×Cézanne' } },
+        { id: 'M6',  x: 636, y: 262, w: 96,  h: 64, tag: { zh: '达·芬奇真迹!', en: 'Da Vinci!' } },
+        { id: 'M4',  x: 740, y: 262, w: 96,  h: 64, tag: { zh: '圆形三博士', en: 'Angelico' } }
+      ];
+
+      const centers = Object.fromEntries(boxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]]));
+      const routePts = m.route.pathMain.map(id => centers[id]).filter(Boolean);
+      const routePolyline = routePts.map(p => p.join(',')).join(' ');
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        if (!room) return '';
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2" />
+            <text x="${b.x + 7}" y="${b.y + 18}" font-size="13" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${b.id}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 12}" cy="${b.y + 14}" r="6" fill="#16A34A" /><text x="${b.x + b.w - 15.5}" y="${b.y + 17.5}" font-size="10" font-weight="900" fill="#FFF">✓</text>` : ''}
+            <rect x="${b.x + 5}" y="${b.y + b.h - 24}" width="${b.w - 10}" height="18" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 11.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="NGA West Building Main Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.5">CONSTITUTION AVE NW（北侧）</text>
+          <text x="450" y="452" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.5">NATIONAL MALL · MADISON DR（南侧 · 往亚洲艺术馆）</text>
+          <text x="24" y="238" text-anchor="middle" font-size="12" font-weight="800" fill="#FCA5A5" transform="rotate(-90 24 238)">7TH ST（入口关闭 ✕）</text>
+          <text x="876" y="238" text-anchor="middle" font-size="12" font-weight="800" fill="#86EFAC" transform="rotate(90 876 238)">6TH ST（开放入口 ✓ · 往东馆）</text>
+
+          <rect x="46" y="54" width="808" height="366" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <rect x="64" y="268" width="202" height="58" fill="#E6EEF8" stroke="#0B0F1A" stroke-width="1.5" stroke-dasharray="4 3" />
+          <text x="165" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">${state.lang === 'zh' ? '西喷泉中庭' : 'West Garden Court'}</text>
+          <text x="165" y="311" text-anchor="middle" font-size="11" fill="#475569">${state.lang === 'zh' ? '↓ 下楼 2 分钟看 G3 德加蜡塑' : '↓ Stairs to G3 Degas Wax'}</text>
+
+          <circle cx="451" cy="242" r="48" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2.5" />
+          <circle cx="451" cy="242" r="14" fill="#C6D2F7" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="451" y="220" text-anchor="middle" font-size="12" font-weight="800" fill="#0B0F1A">${state.lang === 'zh' ? '中央圆厅' : 'Rotunda'}</text>
+          <text x="451" y="272" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4B5563">${state.lang === 'zh' ? '墨丘利喷泉' : 'Mercury Fountain'}</text>
+
+          <rect x="278" y="224" width="120" height="36" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="338" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">${state.lang === 'zh' ? '西雕塑长廊' : 'West Sculpture Hall'}</text>
+          <rect x="504" y="224" width="120" height="36" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="564" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">${state.lang === 'zh' ? '东雕塑长廊' : 'East Sculpture Hall'}</text>
+
+          <g stroke="#0B0F1A" stroke-width="1.2">
+            <rect x="396" y="348" width="110" height="72" fill="#FFFFFF" stroke-width="2" />
+            <line x1="412" y1="388" x2="490" y2="388" /><line x1="412" y1="396" x2="490" y2="396" /><line x1="412" y1="404" x2="490" y2="404" />
+          </g>
+          <text x="451" y="374" text-anchor="middle" font-size="12" font-weight="800" fill="#166534">${state.lang === 'zh' ? '国家广场南门 ✓' : 'Mall Entrance ✓'}</text>
+
+          <rect x="782" y="344" width="72" height="58" fill="#DCFCE7" stroke="#166534" stroke-width="2" />
+          <text x="818" y="369" text-anchor="middle" font-size="11.5" font-weight="800" fill="#166534">6th St</text>
+          <text x="818" y="386" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">${state.lang === 'zh' ? '推荐入口' : 'Entry ✓'}</text>
+
+          <g class="map-room" onclick="selectRoom('G3')">
+            <rect class="room-rect" x="64" y="344" width="202" height="58" fill="#FEF3C7" stroke="#0B0F1A" stroke-width="2" />
+            <text x="165" y="368" text-anchor="middle" font-size="12" font-weight="900" fill="#0B0F1A">★ ${state.lang === 'zh' ? '底层 G3：德加蜡塑真迹' : 'Ground G3: Degas Wax Original'}</text>
+            <text x="165" y="387" text-anchor="middle" font-size="11" font-weight="700" fill="#D9381E">${state.lang === 'zh' ? '点此切换底层视图 ↗' : 'Click to view Ground Floor ↗'}</text>
+          </g>
+
+          ${roomsSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] - 12}" r="11" fill="#D9381E" stroke="#FFFFFF" stroke-width="2" />
+                <text x="${p[0]}" y="${p[1] - 8}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function buildNgaGroundSvg() {
+      const m = MUSEUMS.nga;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+      const boxes = [
+        { id: 'G3',  x: 90,  y: 120, w: 230, h: 165, tag: { zh: '德加《十四岁小舞者》原版蜡塑!', en: 'Degas Original Wax Little Dancer!' } },
+        { id: 'G23', x: 350, y: 120, w: 195, h: 115, tag: { zh: '12/19新展: 版画工坊', en: 'New: Tinker Tinker' } },
+        { id: 'G30', x: 575, y: 120, w: 215, h: 115, tag: { zh: '特展: Remember Me 摄影', en: 'Show: Remember Me' } }
+      ];
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        const selected = state.selectedRoom === b.id;
+        const fill = roomFill(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.2" />
+            <text x="${b.x + 12}" y="${b.y + 26}" font-size="16" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${b.id}</text>
+            <rect x="${b.x + 10}" y="${b.y + b.h - 32}" width="${b.w - 20}" height="22" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 17}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="NGA West Building Ground Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.5">WEST BUILDING · GROUND FLOOR（底层雕塑与特展层）</text>
+          <rect x="52" y="56" width="796" height="340" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+          ${roomsSvg}
+
+          <rect x="575" y="258" width="250" height="114" fill="#E0F2FE" stroke="#0B0F1A" stroke-width="2" />
+          <text x="700" y="294" text-anchor="middle" font-size="14" font-weight="900" fill="#0369A1">🍽️ Cascade Café ${state.lang === 'zh' ? '午餐区' : 'Lunch'}</text>
+          <text x="700" y="318" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0C4A6E">${state.lang === 'zh' ? '地下连廊 · 瀑布墙 & 光之隧道 →' : 'Concourse · Waterfall & Multiverse →'}</text>
+          <text x="700" y="342" text-anchor="middle" font-size="11" fill="#0369A1">${state.lang === 'zh' ? '6th St 免费存包 & 洗手间' : '6th St Coat Check & Restrooms'}</text>
+
+          <g class="map-room" onclick="selectZone('all')">
+            <rect class="room-rect" x="350" y="258" width="195" height="114" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2" />
+            <text x="447" y="305" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">↑ ${state.lang === 'zh' ? '返回主层名画厅' : 'Back to Main Floor'}</text>
+            <text x="447" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#0F2FB8">${state.lang === 'zh' ? 'M4–M89 欧洲大师' : 'M4–M89 Masterpieces'}</text>
+          </g>
+
+          <rect x="90" y="304" width="230" height="68" fill="#DCFCE7" stroke="#166534" stroke-width="2" />
+          <text x="205" y="334" text-anchor="middle" font-size="12.5" font-weight="800" fill="#166534">${state.lang === 'zh' ? '南门出口（Madison Dr）' : 'Mall Exit (Madison Dr)'}</text>
+          <text x="205" y="355" text-anchor="middle" font-size="11" font-weight="600" fill="#166534">${state.lang === 'zh' ? '步行 14 分钟直达亚洲艺术馆 →' : '14-min walk to Asian Art Museum →'}</text>
+        </svg>
+      `;
+    }
+
+    function buildFreerSvg() {
+      const m = MUSEUMS.freer;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const boxes = [
+        { id: 'G19', x: 356, y: 78,  w: 106, h: 78, tag: { zh: '良渚古玉', en: 'Liangzhu Jades' } },
+        { id: 'G18', x: 470, y: 78,  w: 112, h: 78, tag: { zh: '商周青铜重器', en: 'Shang Bronzes' } },
+        { id: 'G17', x: 590, y: 78,  w: 112, h: 78, tag: { zh: '北齐大佛/响堂山', en: 'Cosmic Buddha' } },
+        { id: 'G16', x: 710, y: 78,  w: 116, h: 82, tag: { zh: '粟特石棺床', en: 'Sogdian Couch' } },
+        { id: 'G15', x: 710, y: 168, w: 116, h: 64, tag: { zh: '中国古书画', en: 'CN Paintings' } },
+        { id: 'G14', x: 710, y: 240, w: 116, h: 48, tag: { zh: '高丽青瓷', en: 'Korea Celadon' } },
+        { id: 'G13', x: 710, y: 296, w: 116, h: 58, tag: { zh: '明清书画瓷', en: 'Ming & Qing' } },
+        { id: 'G12', x: 572, y: 344, w: 130, h: 86, tag: { zh: '★ 孔雀厅 G12!', en: '★ Peacock Room!' } }
+      ];
+
+      const centers = Object.fromEntries(boxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]]));
+      const routePts = m.route.pathFreer.map(id => centers[id]).filter(Boolean);
+      const routePolyline = routePts.map(p => p.join(',')).join(' ');
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.2" />
+            <text x="${b.x + 8}" y="${b.y + 18}" font-size="13" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${b.id}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 13}" cy="${b.y + 14}" r="6.5" fill="#16A34A" /><text x="${b.x + b.w - 16.5}" y="${b.y + 17.5}" font-size="10" font-weight="900" fill="#FFF">✓</text>` : ''}
+            <rect x="${b.x + 5}" y="${b.y + b.h - 23}" width="${b.w - 10}" height="18" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 10.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 490" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Freer Gallery of Art Single-Floor Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">NATIONAL MALL · JEFFERSON DR SW（北门 · 从 NGA 步行抵达）</text>
+          <text x="450" y="476" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">INDEPENDENCE AVE SW（南门无障碍 · 向南 8 分钟回 Hilton）</text>
+          <text x="26" y="255" text-anchor="middle" font-size="12" font-weight="800" fill="#FDE68A" transform="rotate(-90 26 255)">← 12TH ST（向西 10 分钟看华盛顿纪念碑日落）</text>
+          <text x="876" y="255" text-anchor="middle" font-size="12" font-weight="800" fill="#86EFAC" transform="rotate(90 876 255)">室内地下通道 → 萨克勒东馆 B1</text>
+
+          <rect x="64" y="54" width="778" height="394" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <rect x="234" y="78" width="114" height="78" fill="#DCFCE7" stroke="#166534" stroke-width="2" />
+          <text x="291" y="111" text-anchor="middle" font-size="12.5" font-weight="900" fill="#166534">${state.lang === 'zh' ? '北门大厅' : 'Mall Lobby'}</text>
+          <text x="291" y="131" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">${state.lang === 'zh' ? 'NGA 过来进这里 →' : 'Enter from NGA →'}</text>
+
+          <rect x="84" y="78" width="142" height="78" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="155" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4B5563">G1–G2 ${state.lang === 'zh' ? '印度/南亚' : 'South Asia'}</text>
+          <text x="155" y="132" text-anchor="middle" font-size="10.5" fill="#6B7280">${state.lang === 'zh' ? '朱罗青铜女神像' : 'Chola Bronze'}</text>
+
+          <rect x="84" y="164" width="112" height="172" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="140" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#4B5563">G4–G8</text>
+          <text x="140" y="264" text-anchor="middle" font-size="11" fill="#6B7280">${state.lang === 'zh' ? '日本屏风/陶瓷' : 'Japanese Art'}</text>
+
+          <rect x="84" y="344" width="160" height="86" fill="#E5E7EB" stroke="#0B0F1A" stroke-width="1.5" />
+          <text x="164" y="384" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4B5563">G9–G11 ${state.lang === 'zh' ? '惠斯勒画作' : 'Whistler'}</text>
+          <text x="164" y="403" text-anchor="middle" font-size="10.5" fill="#6B7280">${state.lang === 'zh' ? '美国美学艺术' : 'American Art'}</text>
+
+          <rect x="252" y="344" width="312" height="86" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2" />
+          <text x="408" y="376" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">${state.lang === 'zh' ? '南门大厅 · 问讯处 & 洗手间' : 'South Lobby · Info Desk & Restrooms'}</text>
+          <text x="408" y="397" text-anchor="middle" font-size="11" font-weight="700" fill="#D9381E">${state.lang === 'zh' ? '★ 明天 14:15 孔雀厅免费导览集合点' : '★ Tomorrow 2:15 PM Peacock Room Tour Meet'}</text>
+          <text x="408" y="416" text-anchor="middle" font-size="10.5" fill="#166534">${state.lang === 'zh' ? '无障碍出入口 · 出门走 8 分钟回 Hilton' : 'Step-free exit · 8 min walk to Hilton'}</text>
+
+          <rect x="234" y="176" width="438" height="148" fill="#ECFDF5" stroke="#0B0F1A" stroke-width="2.5" />
+          <rect x="254" y="194" width="398" height="112" fill="#D1FAE5" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 3" />
+          <circle cx="453" cy="250" r="24" fill="#BFDBFE" stroke="#0284C7" stroke-width="1.5" />
+          <text x="453" y="218" text-anchor="middle" font-size="13" font-weight="800" fill="#065F46">${state.lang === 'zh' ? '意式柱廊中心花园（Courtyard）' : 'Italianate Central Courtyard'}</text>
+          <text x="453" y="294" text-anchor="middle" font-size="11" font-weight="600" fill="#047857">${state.lang === 'zh' ? '单层全环形动线 · 绝美自然采光回廊' : 'Single-floor loop · Tranquil granite arcades'}</text>
+
+          <g class="map-room" onclick="selectZone('sackler')">
+            <rect class="room-rect" x="710" y="362" width="116" height="68" fill="#FEF3C7" stroke="#D9381E" stroke-width="2.4" />
+            <text x="768" y="384" text-anchor="middle" font-size="11" font-weight="900" fill="#0B0F1A">${state.lang === 'zh' ? '🚇 地下通东馆B1' : '🚇 To East B1'}</text>
+            <text x="768" y="401" text-anchor="middle" font-size="10" font-weight="700" fill="#D9381E">${state.lang === 'zh' ? '卢浮宫 · 藏传佛堂' : 'Louvre & Shrine'}</text>
+            <text x="768" y="418" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F2FB8">${state.lang === 'zh' ? '点此切东馆图 ↗' : 'View East Map ↗'}</text>
+          </g>
+
+          ${roomsSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] - 12}" r="11" fill="#D9381E" stroke="#FFFFFF" stroke-width="2" />
+                <text x="${p[0]}" y="${p[1] - 8}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function buildSacklerSvg() {
+      const m = MUSEUMS.freer;
+      const roomMap = Object.fromEntries(m.rooms.map(r => [r.id, r]));
+
+      const boxes = [
+        {
+          id: 'G26', x: 254, y: 94, w: 176, h: 190,
+          sub: { zh: '无玻璃展柜 · 200+ 鎏金佛像', en: 'No Glass Cases · 200+ Deities' },
+          sub2: { zh: '酥油灯微光 & 僧侣诵经声', en: 'Butter-Lamp Glow & Chanting' },
+          tag: { zh: '★ 藏传佛教圣殿 G26', en: '★ Tibetan Shrine G26' }
+        },
+        {
+          id: 'G25', x: 446, y: 94, w: 168, h: 190,
+          sub: { zh: '11/21 新展 · 黑金莳绘漆器', en: 'Opened Nov 21 · Gold Maki-e' },
+          sub2: { zh: '发簪 · 砚盒 · 贵族公主轿辇', en: 'Boxes · Combs · Palanquin' },
+          tag: { zh: '江户金漆新展 G25', en: 'Gold Lacquer G25' }
+        },
+        {
+          id: 'G23-24', x: 630, y: 94, w: 196, h: 190,
+          sub: { zh: '全美独家 · 仅展至 2027/01/18', en: 'Only US Venue · Ends Jan 18' },
+          sub2: { zh: '26 件国宝 · 伊兹尼克孔雀盘', en: '26 Treasures · Peacock Plate' },
+          tag: { zh: '★ 卢浮宫伊斯兰珍品!', en: '★ Louvre Islamic Art!' }
+        }
+      ];
+
+      const centers = Object.fromEntries(boxes.map(b => [b.id, [b.x + b.w / 2, b.y + b.h / 2]]));
+      const routePts = m.route.pathSackler.map(id => centers[id]).filter(Boolean);
+      const routePolyline = [[232, 189], ...routePts].map(p => p.join(',')).join(' ');
+
+      const roomsSvg = boxes.map(b => {
+        const room = roomMap[b.id];
+        if (!room) return '';
+        const selected = state.selectedRoom === b.id;
+        const dimmed = isRoomDimmed(room);
+        const fill = roomFill(room);
+        const seen = isRoomSeen(room);
+        return `
+          <g class="map-room ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectRoom('${b.id}')">
+            <rect class="room-rect" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" stroke="#0B0F1A" stroke-width="2.4" />
+            <text x="${b.x + 12}" y="${b.y + 26}" font-size="16" font-weight="900" font-family="ui-monospace, monospace" fill="#0B0F1A">${room.code}</text>
+            ${seen ? `<circle cx="${b.x + b.w - 16}" cy="${b.y + 18}" r="7.5" fill="#16A34A" /><text x="${b.x + b.w - 20}" y="${b.y + 22}" font-size="11" font-weight="900" fill="#FFF">✓</text>` : ''}
+            <text x="${b.x + b.w / 2}" y="${b.y + 84}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1E293B">${t(b.sub)}</text>
+            <text x="${b.x + b.w / 2}" y="${b.y + 106}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${t(b.sub2)}</text>
+            <rect x="${b.x + 10}" y="${b.y + b.h - 34}" width="${b.w - 20}" height="24" fill="${room.kind === 'special' || selected ? '#D9381E' : '#0B0F1A'}" />
+            <text x="${b.x + b.w / 2}" y="${b.y + b.h - 18}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FFFFFF">${t(b.tag)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 900 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arthur M. Sackler Gallery East Building Sublevel 1 Map">
+          <text x="450" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">ARTHUR M. SACKLER GALLERY · SUBLEVEL 1（萨克勒东馆 地下 B1 层）</text>
+          <text x="450" y="454" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">1050 INDEPENDENCE AVE SW（东馆 PAVILION 出口 · 向南 8 分钟回 Hilton）</text>
+          <text x="24" y="236" text-anchor="middle" font-size="12" font-weight="800" fill="#86EFAC" transform="rotate(-90 24 236)">← 室内地下直通弗利尔西馆（免出室外）</text>
+
+          <rect x="52" y="56" width="796" height="360" fill="#F5F0DC" stroke="#0B0F1A" stroke-width="3" />
+
+          <g class="map-room" onclick="selectZone('all')">
+            <rect class="room-rect" x="74" y="94" width="158" height="190" fill="#FFFFFF" stroke="#0B0F1A" stroke-width="2.2" />
+            <rect x="86" y="108" width="134" height="24" fill="#0F2FB8" />
+            <text x="153" y="124" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">${state.lang === 'zh' ? '← 室内地下连廊' : '← Indoor Tunnel'}</text>
+            <text x="153" y="162" text-anchor="middle" font-size="13" font-weight="900" fill="#0B0F1A">${state.lang === 'zh' ? '返回弗利尔西馆' : 'Back to Freer West'}</text>
+            <text x="153" y="185" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">${state.lang === 'zh' ? '免出室外 · 免二次安检' : 'No outdoor walk / re-check'}</text>
+            <text x="153" y="210" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">${state.lang === 'zh' ? 'G12 孔雀厅 · 佛像青铜' : 'G12 Peacock · Bronzes'}</text>
+            <text x="153" y="256" text-anchor="middle" font-size="11" font-weight="800" fill="#D9381E">${state.lang === 'zh' ? '点击切回西馆地图 ↙' : 'Click for West Map ↙'}</text>
+          </g>
+
+          <rect x="74" y="308" width="356" height="84" fill="#E6EEF8" stroke="#0B0F1A" stroke-width="2" />
+          <text x="252" y="340" text-anchor="middle" font-size="13" font-weight="900" fill="#1E3A8A">${state.lang === 'zh' ? '地下一层连廊 · 电子导览屏 & 洗手间' : 'B1 Concourse · Digital Kiosks & Restrooms'}</text>
+          <text x="252" y="363" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${state.lang === 'zh' ? 'G26 藏传佛堂内无文字牌，可在门口电子屏查每尊佛像介绍' : 'G26 has no wall labels—use touchscreens outside for deity details'}</text>
+          <text x="252" y="381" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F2FB8">${state.lang === 'zh' ? '三展同层相邻 · 25–30 分钟高效看齐' : 'All 3 galleries on one level · 25–30 min total'}</text>
+
+          <rect x="446" y="308" width="380" height="84" fill="#DCFCE7" stroke="#166534" stroke-width="2" />
+          <text x="636" y="338" text-anchor="middle" font-size="13" font-weight="900" fill="#166534">↑ ${state.lang === 'zh' ? '上楼出 东馆 Pavilion（1050 Independence Ave）' : 'Exit Up to Sackler Pavilion (1050 Independence Ave)'}</text>
+          <text x="636" y="361" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">${state.lang === 'zh' ? '出馆向南走 8 分钟直回 Hilton 酒店（或向西 12 分钟看纪念碑日落）' : '8-min walk South to Hilton · or 12-min West to Monument sunset'}</text>
+          <text x="636" y="380" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803D">${state.lang === 'zh' ? '💡 如把羽绒服存在西馆柜子，记得先走地下通道回西馆取包' : 'Tip: Retrieve coats from Freer lockers first if stored there'}</text>
+
+          ${roomsSvg}
+
+          ${state.showRoute ? `
+            <polyline points="${routePolyline}" fill="none" stroke="#D9381E" stroke-width="4" stroke-linejoin="round" class="route-line" pointer-events="none" />
+            ${routePts.map((p, i) => `
+              <g pointer-events="none">
+                <circle cx="${p[0]}" cy="${p[1] + 24}" r="12" fill="#D9381E" stroke="#FFFFFF" stroke-width="2.2" />
+                <text x="${p[0]}" y="${p[1] + 28}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF">${i + 1}</text>
+              </g>
+            `).join('')}
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function renderAll() {
+      renderChrome();
+      renderSidebar();
+      renderMap();
+    }
+
+    function applyInitialHash() {
+      const h = (location.hash || '').replace(/^#/, '').toLowerCase();
+      if (h === 'freer' || h === 'asian' || h === 'nmaa') {
+        state.museum = 'freer';
+        state.zone = 'all';
+      } else if (h === 'sackler' || h === 'east') {
+        state.museum = 'freer';
+        state.zone = 'sackler';
+      } else if (h === 'nga') {
+        state.museum = 'nga';
+        state.zone = 'all';
+      }
+    }
+
+    applyInitialHash();
+    renderAll();
+  </script>
+</body>
+</html>
