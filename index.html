@@ -58,8 +58,9 @@ button, a { font-family: inherit; }
 }
 .trip-pills {
   display: inline-flex; background: var(--soft); border: 1px solid var(--border);
-  border-radius: 10px; padding: 2px; gap: 2px;
+  border-radius: 10px; padding: 2px; gap: 2px; overflow-x: auto; scrollbar-width: none;
 }
+.trip-pills::-webkit-scrollbar { display: none; }
 .trip-pill {
   padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
   text-decoration: none; color: var(--ink2); transition: all 0.15s; white-space: nowrap;
@@ -353,6 +354,7 @@ button, a { font-family: inherit; }
         <a class="trip-pill active" href="./index.html">🛍️ 12/21 Nolita</a>
         <a class="trip-pill" href="./dc.html">🇺🇸 12/22 华盛顿</a>
         <a class="trip-pill" href="./dc-museums.html">🖼️ DC三馆导览</a>
+        <a class="trip-pill" href="./teton.html">🏔️ 12/23–26 大提顿</a>
         <a class="trip-pill" href="./met.html">🏛️ 大都会</a>
       </div>
       <div class="nyc-clock" id="nycClock">纽约时间 --:--</div>

@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FAF7F2">
+<title>12/23–26 大提顿冬季自驾导览 · 零徒步观兽实景地图</title>
+<link rel="stylesheet" href="./vendor/leaflet.css">
+<script src="./vendor/leaflet.js"></script>
+<style>
+:root {
+  --bg: #FAF7F2; --surface: #FFFFFF; --soft: #F3EDE3; --border: #E6DDD0;
+  --ink: #1C1917; --ink2: #57534E; --ink3: #78716C;
+  --pine: #0F5132; --pine-soft: #ECFDF5;
+  --rose: #B50938; --rose-soft: #FFF1F4;
+  --blue: #0369A1; --blue-soft: #F0F9FF;
+  --amber: #D97706; --amber-soft: #FFFBEB;
+  --teal: #0F766E; --teal-soft: #F0FDFA;
+  --plum: #6D28D9; --plum-soft: #F5F3FF;
+  --shadow: 0 6px 22px rgba(28,25,23,0.12);
+  --shadow-sm: 0 2px 8px rgba(28,25,23,0.07);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%; height: 100dvh; width: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px; line-height: 1.48;
+}
+button, a { font-family: inherit; }
+.app {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; width: 100%;
+  max-width: 960px; margin: 0 auto; overflow: hidden; background: var(--bg);
+}
+.header {
+  flex: 0 0 auto; z-index: 400;
+  background: rgba(250,247,242,0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border); padding: calc(7px + var(--safe-t)) 10px 7px;
+}
+.trip-switch { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.trip-pills {
+  display: inline-flex; background: var(--soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px; gap: 2px; overflow-x: auto; scrollbar-width: none;
+}
+.trip-pills::-webkit-scrollbar { display: none; }
+.trip-pill {
+  padding: 4px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  text-decoration: none; color: var(--ink2); white-space: nowrap;
+}
+.trip-pill.active { background: var(--ink); color: #fff; box-shadow: var(--shadow-sm); }
+.clock {
+  font-size: 10.5px; font-weight: 700; color: var(--pine); background: var(--pine-soft);
+  border: 1px solid #A7F3D0; padding: 3px 7px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+}
+.header-sub {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--ink2);
+}
+.header-sub strong { color: var(--ink); }
+
+.main { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
+.view.active { display: flex; }
+
+.map-bar {
+  flex: 0 0 auto; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border);
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; z-index: 410;
+}
+.map-bar::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; height: 27px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink2);
+  font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+}
+.chip.active { background: var(--pine); color: #fff; border-color: var(--pine); }
+
+.map-wrap { flex: 1 1 auto; min-height: 0; position: relative; width: 100%; overflow: hidden; background: #F1F4F0; }
+#map { width: 100%; height: 100%; z-index: 1; background: #F1F4F0; }
+.sp-lbl {
+  font-size: 10px; font-weight: 700; color: rgba(30,41,59,0.72); letter-spacing: 0.03em;
+  white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(255,255,255,0.92);
+}
+
+.map-legend {
+  position: absolute; left: 10px; top: 10px; z-index: 420;
+  background: rgba(255,255,255,0.94); border: 1px solid var(--border); border-radius: 10px;
+  padding: 5px 8px; font-size: 10px; font-weight: 700; color: var(--ink2);
+  display: flex; gap: 7px; align-items: center; flex-wrap: wrap; max-width: 68%;
+  box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+}
+.leg-line { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+.leg-dash { display: inline-block; width: 14px; border-top: 2.5px dashed #B50938; vertical-align: middle; margin-right: 3px; }
+.leg-closed { display: inline-block; width: 14px; border-top: 2.5px dotted #64748B; vertical-align: middle; margin-right: 3px; }
+
+.map-fabs { position: absolute; right: 10px; top: 10px; z-index: 420; display: flex; flex-direction: column; gap: 6px; }
+.fab {
+  height: 34px; padding: 0 9px; border-radius: 10px; border: 1px solid rgba(28,25,23,0.12);
+  background: rgba(255,255,255,0.95); color: var(--ink); font-size: 11.5px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; box-shadow: var(--shadow-sm);
+}
+.fab.gps-on { background: #0284C7; color: #fff; border-color: #0284C7; }
+.gps-toast {
+  position: absolute; left: 10px; top: 48px; z-index: 420; background: rgba(28,25,23,0.88);
+  color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: none;
+}
+.gps-toast.show { display: block; }
+
+.pin-num {
+  width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 11.5px;
+  display: flex; align-items: center; justify-content: center; border: 2.5px solid #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.28); transition: transform 0.18s;
+}
+.pin-num.cat-anchor { background: var(--rose); }
+.pin-num.cat-scenic { background: var(--blue); }
+.pin-num.cat-wildlife { background: var(--pine); }
+.pin-num.cat-hotel { background: var(--teal); width: 30px; height: 30px; font-size: 13px; }
+.pin-num.cat-flight { background: #1E293B; }
+.pin-num.cat-supply { background: var(--plum); }
+.pin-num.cat-tbd { background: var(--amber); }
+.pin-num.done { background: var(--teal) !important; }
+.pin-num.active { transform: scale(1.28); box-shadow: 0 0 0 5px rgba(15,81,50,0.26), 0 4px 12px rgba(0,0,0,0.35); }
+
+.pin-bonus {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--amber);
+  font-size: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+}
+.pin-bonus.cat-scenic { border-color: var(--blue); }
+.pin-bonus.cat-parking { border-color: var(--pine); }
+.pin-bonus.cat-supply { border-color: var(--plum); }
+
+.pin-label {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px;
+  background: rgba(255,255,255,0.95); color: var(--ink); font-size: 9.8px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.16); pointer-events: none;
+}
+.pin-label.pos-top { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 3px; }
+.pin-label.pos-right { left: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-left: 4px; }
+.pin-label.pos-left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin-top: 0; margin-right: 4px; }
+.pin-bonus-lbl { display: none; font-size: 9px; color: #57534E; }
+#map.zoom-detail .pin-bonus-lbl { display: block; }
+
+.rail-wrap { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 430; pointer-events: none; }
+.rail {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 6px;
+  scroll-snap-type: x mandatory; scrollbar-width: none; pointer-events: auto;
+}
+.rail::-webkit-scrollbar { display: none; }
+.stop-card {
+  flex: 0 0 calc(100% - 34px); max-width: 390px; scroll-snap-align: center;
+  background: rgba(255,255,255,0.97); backdrop-filter: blur(12px);
+  border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow);
+}
+.stop-card.active { border-color: var(--pine); }
+.sc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+.num-pill { padding: 2px 7px; border-radius: 6px; font-size: 10.8px; font-weight: 800; color: #fff; background: var(--pine); }
+.num-pill.cat-anchor { background: var(--rose); }
+.num-pill.cat-scenic { background: var(--blue); }
+.num-pill.cat-wildlife { background: var(--pine); }
+.num-pill.cat-hotel { background: var(--teal); }
+.num-pill.cat-flight { background: #1E293B; }
+.num-pill.cat-supply { background: var(--plum); }
+.num-pill.cat-tbd { background: var(--amber); }
+.num-pill.cat-dining { background: var(--amber); }
+.num-pill.cat-parking { background: var(--pine); }
+
+.sc-title { font-size: 14.8px; font-weight: 800; color: var(--ink); margin: 2px 0; }
+.sc-transit { font-size: 11.4px; color: var(--blue); font-weight: 700; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-picks {
+  font-size: 11.8px; color: var(--ink2); background: #FAF7F2; border-radius: 8px;
+  padding: 5px 8px; margin-bottom: 8px; border-left: 3px solid var(--pine);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-actions { display: flex; gap: 6px; }
+.btn-sm {
+  flex: 1; height: 32px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 11.6px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+}
+.btn-sm.pri { background: var(--pine); color: #fff; border-color: var(--pine); }
+.btn-sm.done { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn-sm.nav { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+
+.scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 26px; }
+.hero {
+  background: linear-gradient(135deg, #0F2922 0%, #1E3A5F 100%); color: #F8FAFC;
+  border-radius: 16px; padding: 14px 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.hero h2 { margin: 0 0 5px; font-size: 16px; }
+.hero p { margin: 0 0 8px; font-size: 12.4px; color: #E2E8F0; line-height: 1.55; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.htag { font-size: 10.8px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #FEF3C7; }
+
+.wx-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+}
+.wx-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 7px 6px; text-align: center; box-shadow: var(--shadow-sm);
+}
+.wx-box.best { border-color: #F59E0B; background: #FFFBEB; }
+.wx-d { font-size: 11px; font-weight: 800; color: var(--ink); }
+.wx-i { font-size: 15px; margin: 2px 0; }
+.wx-t { font-size: 11px; font-weight: 700; color: var(--blue); }
+.wx-n { font-size: 9.8px; color: var(--ink3); }
+
+.book-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.book-card h3 { margin: 0 0 7px; font-size: 13px; color: var(--pine); }
+.book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.4px; }
+@media (max-width: 520px) { .book-grid { grid-template-columns: 1fr; } }
+.book-item { background: #FAF7F2; border-radius: 9px; padding: 6px 8px; border-left: 3px solid var(--teal); }
+.book-item strong { display: block; color: var(--ink); margin-bottom: 1px; }
+.book-item span { color: var(--ink2); }
+
+.phase-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+  margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.phase-head { padding: 10px 13px; background: #FAF7F2; border-bottom: 1px solid var(--border); font-size: 13.2px; font-weight: 800; }
+.tl-row { padding: 11px 13px; border-bottom: 1px solid #F1ECE3; display: flex; gap: 10px; align-items: flex-start; }
+.tl-row:last-child { border-bottom: none; }
+.chk {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #D6CEBE; background: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  cursor: pointer; font-size: 12px; color: transparent;
+}
+.chk.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+.tl-body { flex: 1; min-width: 0; }
+.tl-row.done .tl-name { text-decoration: line-through; color: var(--ink3); }
+.tl-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.tl-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+.tl-time { font-size: 10.8px; font-weight: 700; color: var(--pine); background: var(--pine-soft); padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+.tl-time.tbd { color: #92400E; background: #FEF3C7; }
+.tl-mode { font-size: 11.4px; font-weight: 700; margin-bottom: 3px; color: var(--blue); }
+.tl-desc { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.tl-picks { margin: 0 0 8px; padding-left: 15px; font-size: 11.5px; color: var(--ink2); }
+.tl-picks li { margin-bottom: 2.5px; }
+.tl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini-btn {
+  height: 27px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 11.4px; font-weight: 700;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+}
+.mini-btn.pine { border-color: var(--pine); background: var(--pine-soft); color: var(--pine); }
+.mini-btn.blue { border-color: #BFDBFE; background: #EFF6FF; color: #1D4ED8; }
+
+.tip-box { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 13px; padding: 11px 13px; margin-bottom: 11px; }
+.tip-box h4 { margin: 0 0 5px; font-size: 13px; color: #92400E; }
+.tip-box p { margin: 0; font-size: 12px; color: #78350F; line-height: 1.58; }
+
+.sec-title { font-size: 14px; font-weight: 800; color: var(--ink); margin: 14px 2px 8px; display: flex; align-items: center; gap: 6px; }
+.tbd-card {
+  background: #FFFBEB; border: 1.5px solid #FCD34D; border-radius: 14px;
+  padding: 10px 12px; margin-bottom: 9px; box-shadow: var(--shadow-sm);
+}
+.tbd-tag {
+  display: inline-block; font-size: 10.5px; font-weight: 800; color: #92400E;
+  background: #FEF3C7; padding: 1.5px 7px; border-radius: 999px; margin-bottom: 4px;
+}
+.wild-card {
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--pine);
+  border-radius: 13px; padding: 10px 12px; margin-bottom: 9px; box-shadow: var(--shadow-sm);
+}
+
+.tabbar {
+  flex: 0 0 auto; z-index: 450; background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 6px calc(6px + var(--safe-b));
+}
+.tab-btn {
+  border: none; background: transparent; color: var(--ink3);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; cursor: pointer; font-size: 11px; font-weight: 700;
+}
+.tab-btn .ico { font-size: 18px; line-height: 1.1; }
+.tab-btn.active { color: var(--pine); }
+
+.backdrop { position: fixed; inset: 0; background: rgba(28,25,23,0.38); z-index: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 960px;
+  transform: translate(-50%, 104%); z-index: 610; background: var(--surface);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -10px 35px rgba(0,0,0,0.2);
+  max-height: 82vh; max-height: 82dvh; display: flex; flex-direction: column;
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); padding-bottom: var(--safe-b);
+}
+.sheet.open { transform: translate(-50%, 0); }
+.handle { width: 38px; height: 4px; border-radius: 99px; background: #D6CEBE; margin: 8px auto 4px; }
+.sheet-head { padding: 6px 15px 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sheet-close { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--soft); color: var(--ink2); font-size: 17px; cursor: pointer; flex-shrink: 0; }
+.sheet-body { padding: 12px 15px 18px; overflow-y: auto; }
+.pick-box { background: #FAF7F2; border: 1px solid var(--border); border-left: 3.5px solid var(--pine); border-radius: 10px; padding: 9px 11px; margin: 10px 0; }
+.pick-box h4 { margin: 0 0 5px; font-size: 12.5px; color: var(--pine); }
+.pick-box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink); }
+.pick-box li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="trip-switch">
+      <div class="trip-pills">
+        <a class="trip-pill" href="./index.html">🛍️ 12/21 Nolita</a>
+        <a class="trip-pill" href="./dc.html">🇺🇸 12/22 华盛顿</a>
+        <a class="trip-pill" href="./dc-museums.html">🖼️ DC三馆导览</a>
+        <a class="trip-pill active" href="./teton.html">🏔️ 12/23–26 大提顿</a>
+        <a class="trip-pill" href="./met.html">🏛️ 大都会</a>
+      </div>
+      <div class="clock" id="mstClock">大提顿 --:--</div>
+    </div>
+    <div class="header-sub">
+      <span><strong>零徒步冬季自驾版</strong> · 大红缆车 + 麋鹿雪橇 + 尼康P7观兽 + 木屋热池</span>
+      <span id="doneBadge" style="color:var(--pine);font-weight:700;">已打卡 0/17</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section id="view-map" class="view active">
+      <div class="map-bar" id="mapFilterBar">
+        <button class="chip active" data-seg="all">🗺️ 4天全景</button>
+        <button class="chip" data-seg="d1">12/23 抵达采买</button>
+        <button class="chip" data-seg="d2">12/24 缆车+雪橇</button>
+        <button class="chip" data-seg="d3">12/25 公园观兽</button>
+        <button class="chip" data-seg="d4">12/26 返程飞拉斯</button>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-legend">
+          <span><i class="leg-line" style="background:#0F5132"></i>25号除雪自驾</span>
+          <span><i class="leg-dash"></i>24号缆车线</span>
+          <span><i class="leg-closed"></i>冬季封路</span>
+        </div>
+        <div class="gps-toast" id="gpsToast"></div>
+        <div class="map-fabs">
+          <button class="fab" id="gpsBtn">📍 我在哪</button>
+          <button class="fab" id="fitBtn">⌖ 全览</button>
+          <button class="fab" id="tileToggle" title="切换免费底图">🗺️ 切OSM</button>
+        </div>
+        <div class="rail-wrap"><div class="rail" id="stopRail"></div></div>
+      </div>
+    </section>
+
+    <section id="view-plan" class="view"><div class="scroll" id="planContainer"></div></section>
+    <section id="view-list" class="view"><div class="scroll" id="listContainer"></div></section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="map"><span class="ico">🗺️</span><span>自驾地图</span></button>
+    <button class="tab-btn" data-tab="plan"><span class="ico">🕒</span><span>4天时刻表</span></button>
+    <button class="tab-btn" data-tab="list"><span class="ico">🦌</span><span>待定·餐厅·观兽</span></button>
+  </nav>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <div class="sheet-head">
+    <div style="min-width:0;flex:1;" id="sheetHead"></div>
+    <button class="sheet-close" id="sheetClose">×</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<script>
+const D = {"stops":[{"id":"jac_arrive","day":"d1","order":1,"cat":"flight","phase":"Day 1 · 12/23（周三）抵达 + 采买 + 酒店休整（☀️ 晴 -11°C / 夜 -17°C）","time":"13:04 落地","mode":"drive","name":"JAC 机场落地 & 取 Enterprise SUV","short":"JAC机场取车","en":"Jackson Hole Airport (JAC)","addr":"1250 E Airport Rd, Jackson, WY 83012","lat":43.60879,"lon":-110.73803,"hours":"AA 1888 13:04 到达（OPLKQM）· Enterprise 14:00 取车（#1598153113）","badge":"✈️ 落地 -11°C","transit":"✈️ AA 1888（ORD 10:30 → JAC 13:04 MST）落地即在航站楼内取 Enterprise SUV","desc":"全美唯一建在国家公园里的机场，走出舱门就是震撼的提顿雪山壁！⚠️ <strong>下飞机大概率走露天停机坪</strong>，比华盛顿低 22–25°C，<strong>厚羽绒服/帽子/手套务必随身带上飞机</strong>。Enterprise 租车确认号 <strong>#1598153113</strong>（12/22 已收到提前 Online Check-In 邮件，建议出发前完成省排队）。","picks":["取车检查 4 件事：① 确认 AWD/4WD 四驱与 M+S/雪地胎 ② 后备箱有无除雪刷/冰铲（Snow Brush）③ 玻璃水是否满 ④ 熟悉四驱与座椅加热开关","下机后直接在航站楼外远眺一眼大提顿雪山，提车后沿 US-89 向南开 20 分钟直奔酒店","今天下午不安排景点游玩，专注酒店休整 + 超市补给，早点倒顺山间时差（比美东晚 2 小时）"]},{"id":"hampton_in","day":"d1","order":2,"cat":"hotel","phase":"Day 1 · 12/23（周三）抵达 + 采买 + 酒店休整（☀️ 晴 -11°C / 夜 -17°C）","time":"14:30 入住","mode":"drive","name":"Hampton Inn Jackson Hole（第1晚住宿）","short":"Hampton酒店","en":"Hampton Inn Jackson Hole","addr":"350 S Hwy 89, Jackson, WY 83002","lat":43.47106,"lon":-110.78965,"hours":"入住 15:00 / 退房 11:00 · 确认号 #54152243 · 停车 $20/晚","badge":"🏨 含免费热早+洗衣","transit":"🚗 从 JAC 机场沿 US-89 向南车程约 20 分钟（17 km）","desc":"紧邻 Jackson 南侧超市商圈，采买神级落脚点！已核实订单与官网：<strong>含免费美式热自助早餐（每日 06:00–10:00，华夫饼/炒蛋/培根/燕麦）</strong>，且有<strong>客用自助洗衣房</strong>，可顺手洗掉纽约和华盛顿换下的衣服。","picks":["确认号 #54152243（1 King w/ Sofabed，2 成人），自助停车 $20/晚","12/24 明早 06:00–10:00 务必在酒店吃饱热乎早餐，再退房直奔大红缆车","提前把手机里的 Google Maps / Apple Maps「大提顿与 Jackson 区域离线地图」下好（公园北段无手机信号！）"]},{"id":"grocery_run","day":"d1","order":3,"cat":"supply","phase":"Day 1 · 12/23（周三）抵达 + 采买 + 酒店休整（☀️ 晴 -11°C / 夜 -17°C）","time":"15:30 – 17:00","mode":"drive","name":"酒店旁一站式采买（Albertsons / Target / Whole Foods）","short":"超市采买补给","en":"Albertsons & Target Jackson WY","addr":"105 Buffalo Way / 510 US-89, Jackson, WY 83001","lat":43.47261,"lon":-110.7892,"hours":"Albertsons 06:00–22:00 · Target 07:00–22:00（距酒店仅 2 分钟！）","badge":"🛒 2分钟直达商圈","transit":"🚗 出 Hampton Inn 转弯 2 分钟（300m）即达 Albertsons 与 Target；南开 3 分钟到 Whole Foods","desc":"趁 12/23 正常营业一次性备齐未来 3 天补给（⚠️ <strong>12/25 圣诞节大型超市大概率休业或缩短营业</strong>）！重点是为 <strong>Cowboy Village 小木屋自带小厨房</strong> 备好 12/25、12/26 早餐，以及 12/25 国家公园自驾途中的车内热饮与路餐。","picks":["🍳 小木屋早餐（12/25 & 12/26）：牛奶、鸡蛋、培根/火腿片、吐司/贝果、酸奶、水果、泡面或速热汤（Cowboy Village 仅提供极简咖啡+麦芬冷早）","🚗 12/25 国家公园自驾路餐：三明治/能量棒/坚果零食 + 大瓶饮用水（公园内冬季几乎无营业餐厅！）","🧤 极寒日用品（Target 补漏）：暖宝宝贴（Hand & Toe Warmers，雪橇和山顶极好用）、润唇膏、保湿面霜、洗衣凝珠（如需自助洗衣）"]},{"id":"d1_dinner","day":"d1","order":4,"cat":"tbd","phase":"Day 1 · 12/23（周三）抵达 + 采买 + 酒店休整（☀️ 晴 -11°C / 夜 -17°C）","time":"18:00 – 19:30","mode":"drive","name":"【待定】12/23 晚餐（酒店 5 分钟车程内精选）","short":"23号晚餐(待定)","en":"Bapp Korean / Gun Barrel Steak House","addr":"340 W Broadway / 862 W Broadway, Jackson, WY 83001","lat":43.47393,"lon":-110.7815,"hours":"12/23 正常营业 · 地图已标全部备选 🍽️ 坐标","badge":"⏳ 待定餐厅","transit":"🚗 从 Hampton Inn 向北车程 3–5 分钟，吃完早点回房休息","desc":"今天早班机起得极早，晚餐主打<strong>离 Hampton Inn 近、热乎舒坦、不折腾</strong>。主坐标标在 Gun Barrel 门口，所有备选已在地图标出 🍽️ 坐标，可落地看胃口任选：","picks":["🍲 首选热汤暖胃 · Bapp Korean（340 W Broadway · 4.3★）：雪天落地来碗热滚滚的韩式石锅拌饭/牛肉豆腐锅极治愈（车程 5 分钟）","🥩 怀俄明野味牛排 · Gun Barrel Steak & Game House（862 W Broadway · 4.4★ · 17:00–21:00）：老牌牛仔猎物馆风格，吃野牛/麋鹿排，距酒店仅 3 分钟","🍔 轻松不预约 · Sidewinders（945 W Broadway）：美式汉堡/沙拉/精酿大馆，离酒店仅 2 分钟"]},{"id":"d2_tram","day":"d2","order":5,"cat":"anchor","phase":"Day 2 · 12/24（周四·平安夜）黄金晴窗：大红缆车 + 麋鹿雪橇（☀️ 晴 -3°C，17:00 后转阵雪！）","time":"09:30 – 11:45","mode":"drive","name":"Jackson Hole 大红缆车（Aerial Tram）& 山顶华夫饼","short":"大红缆车(3185m)","en":"Jackson Hole Aerial Tram (Teton Village)","addr":"3275 W Village Dr, Teton Village, WY 83025","lat":43.58727,"lon":-110.82803,"hours":"观光时段 10:00–14:00 · 现场窗口购票 $60/人（视天气开放）","badge":"🚡 唯一晴窗必冲！","transit":"🚗 08:50 吃饱 Hampton 热早退房出发，走 WY-22 → WY-390 约 25 分钟（⚠️ Moose-Wilson 北段冬季封路）","desc":"<strong>全 4 天最晴朗、风最小（1–7 mph）的唯一黄金能见度窗口</strong>（12/24 傍晚起至 12/25 全天转降雪）！不滑雪也能坐大红缆车 9 分钟垂直飙升 1,262 米直抵 3,185 米 Rendezvous 山顶，360° 俯瞰提顿雪山群峰，并在网红小屋 <strong>Corbet's Cabin</strong> 吃现烤热华夫饼配热可可！","picks":["🎟️ 购票：无需网购，到 Teton Village 售票窗口（Ticket Office）现场买 Winter Sightseeing 票 $60/人（10:00 开始放观光客，09:30–09:45 到刚好首批上山！）","🅿️ 2026 停车实测（12/24 非高峰日）：① 省事选 Ranch Lot（$18，有免费短驳车直达缆车口）② 省钱停 Stilson 换乘中心（免费停车 + 免费 START Bus 15 分钟直达缆车口，2026 新建暖气候车室）③ Base Village 停车 $35","🧇 山顶必吃：Corbet's Cabin Top of the World Waffles（09:00–15:00，推荐红糖黄油或培根花生酱味）；山顶风大极冷，务必戴满帽子手套并带墨镜防雪盲！","⏰ 11:45 前下山开车回 Jackson 镇中心（约 25 分钟），无缝衔接午餐与 13:30 雪橇签到"]},{"id":"d2_lunch_sq","day":"d2","order":6,"cat":"tbd","phase":"Day 2 · 12/24（周四·平安夜）黄金晴窗：大红缆车 + 麋鹿雪橇（☀️ 晴 -3°C，17:00 后转阵雪！）","time":"12:15 – 13:20","mode":"drive","name":"【待定】镇中心热午餐 & 鹿角拱门广场（Town Square）","short":"鹿角广场/午餐","en":"Jackson Town Square & Local Restaurant","addr":"55 N Cache St / 10 E Broadway, Jackson, WY 83001","lat":43.47996,"lon":-110.76178,"hours":"全天开放 · 距麋鹿雪橇签到点仅 2 分钟车程（600m）","badge":"🦌 鹿角拱门+午餐","transit":"🚗 从 Teton Village 沿 WY-390 → WY-22 返回镇中心约 25 分钟","desc":"下山后顺路在镇中心吃顿热乎简餐 + 打卡四座用数千只自然脱落马鹿角搭成的地标拱门！吃完直接向北开 2 分钟到 532 N Cache St 参加雪橇签到。","picks":["🍽️ 午餐备选（均在鹿角广场旁，地图已标 🍽️）：① Local Restaurant & Bar（55 N Cache St，现煎野牛汉堡/牛排三明治，就在去雪橇路上）② Persephone Bakery（145 E Broadway，法式烘培热三明治与热拿铁）③ Bapp Korean（热汤饭）","📸 镇中心免费停车：可停 Town Square 周边街边免费限时车位或 Home Ranch Welcome Center 免费停车场（210 N Cache St）","⏰ 13:20 准时出发前往 532 N Cache St（仅 2 分钟车程），确保 13:30 前完成雪橇签到！"]},{"id":"elk_sleigh","day":"d2","order":7,"cat":"anchor","phase":"Day 2 · 12/24（周四·平安夜）黄金晴窗：大红缆车 + 麋鹿雪橇（☀️ 晴 -3°C，17:00 后转阵雪！）","time":"13:30 签到 · 14:00 场","mode":"drive","name":"国家麋鹿保护区马拉雪橇（已预约 · 现场付款）","short":"麋鹿马拉雪橇","en":"National Elk Refuge Sleigh Rides Check-In","addr":"532 N Cache St, Jackson, WY 83001","lat":43.48207,"lon":-110.76213,"hours":"⚠️ 13:30 签到 · 14:00 发车 · 姓名 Teng Li（2 成人）","badge":"🛷 已确认 · 现场付$86","transit":"🚗 从鹿角广场沿 N Cache St 向北仅 2 分钟即达 Jackson Hole & Greater Yellowstone Visitor Center","desc":"本次大提顿冬季最独特的限定体验！在 <strong>532 N Cache St 游客中心</strong> 柜台签到并搭乘专属接驳车进入保护区，换乘双马拉动的雪橇深入数千只野生落基山马鹿（Elk）越冬栖息地，近距离看鹿群与雄伟鹿角（全程约 1 小时，含往返约 1.5 小时）。","picks":["💳 重要付款提醒（已核实 Bar T 5 邮件）：已确认为 Pay on Arrival，签到时直接刷卡或付现金 US$86（2 位成人，预订名 Teng Li）","🧣 极寒防风：敞篷雪橇在雪原行进非常冷！务必穿最厚羽绒服、防风裤、雪地靴、围巾手套帽子，脚底和口袋塞满暖宝宝，雪橇上提供羊毛毯","🔭 随身带尼康 P7 望远镜与手机满电（低温掉电快，不拍时放内袋贴身保暖）"]},{"id":"cowboy_in","day":"d2","order":8,"cat":"hotel","phase":"Day 2 · 12/24（周四·平安夜）黄金晴窗：大红缆车 + 麋鹿雪橇（☀️ 晴 -3°C，17:00 后转阵雪！）","time":"15:30 入住 & 泡热池","mode":"drive","name":"Cowboy Village Resort 独栋木屋入住 & 泡室内热池","short":"木屋+室内热池","en":"Cowboy Village Resort","addr":"120 S Flat Creek Dr, Jackson, WY 83001","lat":43.47711,"lon":-110.76863,"hours":"入住 15:00–23:00 · 确认号 BBE26103022668980 · 热池 10:00–22:00","badge":"🏡 小木屋+室内热池","transit":"🚗 从雪橇游客中心开车 4 分钟即达，SUV 直接停在自家独栋木屋门前（免费！）","desc":"连住 2 晚（12/24–26）的西部独栋圆木小屋（<strong>King Deluxe Cabin</strong>）！17:00 以后预报开始飘平安夜雪花，坐完冻透的马拉雪橇正好冲进<strong>室内恒温泳池与 40°C（104°F）室内热池</strong>解乏回血！","picks":["🏊 室内泳池与热池（注意是室内独立木屋场馆，非露天）：每日 10:00–22:00 开放，水温 84–91°F / 热池约 104°F","🍳 小厨房配置：冰箱、微波炉、电磁炉、烤面包机、咖啡机与餐具齐全，正好把昨天采买的食材放进冰箱","🧺 配备投币自助洗衣房；免费冬日简早（咖啡/热可可/水果/独立包装麦芬，无热菜，入住时顺口确认圣诞日早间时间）"]},{"id":"d2_dinner","day":"d2","order":9,"cat":"tbd","phase":"Day 2 · 12/24（周四·平安夜）黄金晴窗：大红缆车 + 麋鹿雪橇（☀️ 晴 -3°C，17:00 后转阵雪！）","time":"18:00 – 20:00","mode":"drive","name":"【待定·速订！】12/24 平安夜圣诞晚餐","short":"平安夜晚餐(待定)","en":"Gather in Jackson Hole / Silver Dollar Bar","addr":"72 S Glenwood St / 50 N Glenwood St, Jackson, WY 83001","lat":43.47881,"lon":-110.76343,"hours":"⚠️ 平安夜桌位紧俏，建议今晚定好并预约！","badge":"🎄 需尽快订座","transit":"🚗 距 Cowboy Village 仅 3 分钟车程（或雪中步行 10 分钟直达镇中心）","desc":"已实测 2026 平安夜（12/24）确认开门的 3 家高分口碑餐厅，均在木屋旁 3 分钟车程内，主坐标标在首选 <strong>Gather</strong>，其余已在地图标 🍽️：","picks":["🥇 Gather in Jackson Hole（72 S Glenwood St · 4.5★ · 平安夜 16:00–22:00）：当地人最爱的创意美式大馆，招牌烤鸭、牛排与手工意面，圣诞氛围极佳","🥈 Silver Dollar Bar & Grill（50 N Glenwood St · Wort 酒店内 · 4.2★）：镶嵌 2,032 枚真银元的百年传奇酒吧餐厅，怀俄明西部圣诞气息拉满","🥉 Teton Tiger（165 N Center St）：想吃亚洲辣味热菜/东南亚咖喱拌饭的暖胃备选"]},{"id":"elk_rd","day":"d3","order":10,"cat":"wildlife","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"08:30 – 09:30","mode":"drive","name":"清晨观兽 #1 · 国家麋鹿保护区公路（Miller Butte 大角羊！）","short":"麋鹿路看大角羊","en":"National Elk Refuge Road (Miller Butte)","addr":"National Elk Refuge Rd (via E Broadway), Jackson, WY 83001","lat":43.4955,"lon":-110.7118,"hours":"冬季免费自驾开放（12/1–4/30 · 日出至日落）","badge":"🐏 尼康P7观兽神路","transit":"🚗 木屋小厨房吃完热早，08:30 沿 E Broadway 向东仅 5 分钟即驶入保护区观兽路","desc":"圣诞清晨第一站！全程 3.5 英里平缓除雪砾石路，免费且<strong>完全不用下车</strong>——慢速开到 <strong>Miller Butte 东坡岩壁下</strong>，摇下车窗架起<strong>尼康 P7 望远镜</strong>细扫山坡草丛，这里是整个大提顿看<strong>落基山大角羊（Bighorn Sheep）</strong>命中率最高的地方，同时能拍到晨雾中的马鹿群、白头海雕与天鹅！","picks":["🔭 尼康 P7 重点搜索：Miller Butte 东侧岩石裸露坡面（公羊弯曲大角极震撼！）+ 路旁湿地水鸟/白头海雕","❄️ 遵守规则：冬季不可下车走入保护区草地，在车内或路肩停车位静静观察拍摄，既保暖又不惊扰动物","开到约 3.5 英里尽头处调头原路返回镇北，上 US-89 正式北上国家公园！"]},{"id":"gros_ventre","day":"d3","order":11,"cat":"wildlife","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"09:45 – 11:15","mode":"drive","name":"清晨观兽 #2 · Gros Ventre 峡谷 → Kelly → Lower Slide Lake 冰湖","short":"Gros Ventre看驼鹿","en":"Gros Ventre Road & Lower Slide Lake","addr":"Gros Ventre Rd, Kelly, WY 83011","lat":43.63322,"lon":-110.55719,"hours":"冬季除雪通车至 Lower Slide Lake 冰湖畔（免费/公园外缘）","badge":"🫎 驼鹿&野牛走廊","transit":"🚗 沿 US-89 向北过机场路口至 Gros Ventre Junction 右转，慢开观兽约 35–40 分钟直抵冰湖","desc":"大提顿冬季最宝藏的<strong>野生动物自驾支线</strong>！沿河谷灌木林一路向东经过 Kelly 小镇，车窗两侧的柳树丛就是<strong>驼鹿（Moose）</strong>与<strong>美洲野牛（Bison）</strong>的冬季食堂，还常偶遇在雪地捕鼠的<strong>郊狼（Coyote）</strong>与山坡上的大角羊！一直开到壮观的 <strong>Lower Slide Lake 冰封堰塞湖畔</strong> 拍雪景调头返回 US-89。","picks":["🔭 尼康 P7 重点扫视：河岸深色柳树林里的驼鹿（尤其是 Kelly 村西侧河滩）、山坡红岩下的大角羊与雪原里的红狐/郊狼","📸 Lower Slide Lake：1925 年大山体滑坡形成的堰塞湖，冬天湖面冰封、周围红色山壁覆雪，停车即可零距离出大片","⚠️ 如遇野牛在路上慢行，切勿按喇叭，保持至少 25 码（约 23 米）静静在暖气车里看它走过"]},{"id":"taggart_end","day":"d3","order":12,"cat":"scenic","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"11:30 – 12:10","mode":"drive","name":"Moose 入口 → Taggart Lake 冬季公路尽头（雪山贴脸机位）","short":"Taggart雪山贴脸","en":"Taggart Lake Trailhead (Winter Road End)","addr":"Teton Park Rd, Moose, WY 83012","lat":43.69314,"lon":-110.73307,"hours":"冬季除雪开放至此（再往北 Teton Park Rd 封路禁车）","badge":"🏔️ 距主峰最近车位","transit":"🚗 返回 US-89 向北 10 分钟到 Moose Junction 左转，穿过 Moose 入口站直抵 Taggart Lake 尽头（10 分钟）","desc":"从 Moose Junction 拐进公园内线，这是冬季唯一能<strong>开车逼近大提顿主峰脚下</strong>的合法路段！一路直抵 Taggart Lake 停车场（⚠️ 门闸再往北至 Signal Mountain 封路，仅开放越野滑雪）。完全不用徒步，就在停车场边就能仰望直插云霄的 4,199 米大提顿雪峰！","picks":["🎫 2026 门票策略（重要！）：大提顿单次门票对 2 位非美国居民收费 $235（$35/车 + $100×2 附加费）；直接买 2026 非居民年票 $250/车，后续拉斯维加斯的死谷、红岩峡谷、锡安全免！","🚻 沿途洗手间：Moose 入口附近与 Taggart Lake 停车场均设有冬季开放的旱厕/洗手间（注：Craig Thomas 游客中心大楼冬季闭馆）","拍完主峰近景原路返回 Moose Junction，重新汇入 US-89 外环一路向北！"]},{"id":"snake_river","day":"d3","order":13,"cat":"scenic","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"12:20 – 13:45","mode":"drive","name":"US-89 经典雪景公路连刷（Glacier View · Teton Point · 蛇河观景台）","short":"蛇河观景台连刷","en":"Snake River Overlook (US-89)","addr":"US-89, Moran, WY 83013","lat":43.7539,"lon":-110.62409,"hours":"US-89 冬季全程除雪 · 全部观景台下车即拍零徒步","badge":"📸 安塞尔·亚当斯机位","transit":"🚗 从 Moose Junction 沿 US-89 一路向北，依次停靠 3 个路边观景台（全程约 20 分钟车程 + 拍照）","desc":"大提顿最经典的明信片公路段！一路除雪极佳，所有观景台都是<strong>直接开进路肩 Turnout、车门一开就是大片</strong>：依次停靠 <strong>Glacier View Turnout</strong>（43.6909, -110.6727）→ <strong>Teton Point Turnout</strong>（43.7180, -110.6602）→ 摄影大师安塞尔·亚当斯封神机位 <strong>Snake River Overlook</strong>，俯瞰蜿蜒银白色的蛇河与连绵冰川雪峰！","picks":["📸 停靠顺序（顺路不绕）：Glacier View（看提顿冰川正面）→ Teton Point（全景最开阔）→ Snake River Overlook（蛇河 S 弯经典构图）","🥪 圣诞午餐建议：冬季园内无营业餐厅，推荐直接在温暖的 SUV 车里配保温杯热饮 + 23 号采买的精致路餐，面向雪山野餐！","⚠️ 注意：Mormon Row（网红谷仓）和 Schwabacher Landing 支路冬季封车，切勿拐入雪堆以免陷车"]},{"id":"oxbow_dam","day":"d3","order":14,"cat":"wildlife","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"14:00 – 15:30","mode":"drive","name":"北线压轴：Oxbow Bend（牛轭湾）→ Jackson Lake Dam → Signal Mtn","short":"牛轭湾&杰克逊湖坝","en":"Oxbow Bend Turnout & Jackson Lake Dam","addr":"US-89 / Teton Park Rd, Moran, WY 83013","lat":43.86615,"lon":-110.54754,"hours":"冬季开放至 Signal Mountain Lodge（再往南封路 · 建议 15:30 返程）","badge":"🦅 莫兰峰倒影+水獭天鹅","transit":"🚗 经 Moran Junction 向西开 15 分钟即达 Oxbow Bend；再向西 5 分钟到 Jackson Lake Dam & Signal Mtn","desc":"圣诞自驾的绝美北线高潮！<strong>Oxbow Bend（牛轭湾）</strong>是冬季蛇河最不易完全封冻的静水弯道，莫兰峰（Mt. Moran）倒影美到窒息，而且是<strong>河獭（River Otter）、黑嘴天鹅（Trumpeter Swan）、白头海雕</strong>的头号出没地！接着往西开 5 分钟过 <strong>Jackson Lake Dam 冰封大坝</strong>，打卡冬季开放最北端 <strong>Signal Mountain Lodge</strong> 后原路沿 US-89 返程，16:30 天黑前回木屋泡热池！","picks":["🔭 尼康 P7 必扫：Oxbow Bend 水面漂浮冰块间的河獭、白色大天鹅，以及高大枯树枝头蹲守的白头海雕","📍 顺路延伸 5 分钟：Jackson Lake Dam（43.8573, -110.5894）看巨大冰湖与雪峰全景 → Signal Mountain Lodge（43.8434, -110.6114）调头（再往南内线冬季封路）","⏰ 15:30 准时返程：大提顿 12/25 日落约 16:52，北线回 Jackson 镇车程约 55 分钟，16:30 前轻松到木屋泡热池，避开夜间结冰黑路！"]},{"id":"d3_dinner","day":"d3","order":15,"cat":"tbd","phase":"Day 3 · 12/25（周五·圣诞节）暖气 SUV 观兽 + 提顿雪景公路全览（🌨️ 阵雪 0°C · 零徒步！）","time":"17:30 – 19:30","mode":"drive","name":"【待定·速订！】12/25 圣诞夜晚餐（2026 实测开门清单）","short":"圣诞夜晚餐(待定)","en":"Million Dollar Cowboy Steakhouse / Noodle Kitchen","addr":"25 N Cache St / 945 W Broadway, Jackson, WY 83001","lat":43.47976,"lon":-110.76274,"hours":"⚠️ 圣诞节多数餐馆闭店，以下 3 家 2026 实测开门","badge":"🎅 圣诞节开门实测","transit":"🚗 泡完木屋室内热池后，开车 3–5 分钟即可吃上热乎圣诞大餐","desc":"圣诞日（12/25）全镇大半餐馆休息，以下 3 家已实测 2026 圣诞晚营业（主坐标标在 Cowboy Steakhouse，其余地图已标 🍽️）：","picks":["🥩 Million Dollar Cowboy Steakhouse（25 N Cache St · 4.4★ · 17:00 起）：鹿角广场标志性地下牛仔牛排馆，顶级怀俄明牛排与西部壁炉氛围（强烈建议提前订座！）","🍲 Noodle Kitchen（945 W Broadway · 4.2★ · 17:00–21:00）：圣诞夜极少数开门的亚洲热面馆！必点热汤面（Pho / 拉面）和蒙古牛（Mongolian Beef），避开寿司与炒饭","✨ Gather in Jackson Hole（72 S Glenwood St · 4.5★ · 16:00–22:00）：圣诞夜同样开门；若 24 号没去，25 号正好安排这里！（也可回木屋小厨房自煮热餐）"]},{"id":"d4_morning","day":"d4","order":16,"cat":"scenic","phase":"Day 4 · 12/26（周六）悠闲退房 + 飞往拉斯维加斯（⛅ 晴间多云 0°C）","time":"08:30 – 10:25","mode":"drive","name":"悠闲收尾：早餐 + 满油 + 野生动物艺术馆观景台顺拍（可选）","short":"早餐/满油/远眺","en":"National Museum of Wildlife Art Overlook","addr":"2820 Rungius Rd, Jackson, WY 83001","lat":43.51904,"lon":-110.7489,"hours":"10:15 前退房出发 · 去机场顺路经 US-89 加油站与观景台","badge":"⛽ 满油还车顺路拍","transit":"🚗 10:15 退房离开 Cowboy Village，沿 US-89 向北赴机场途中必经加油站与艺术馆山坡（车程仅 8 分钟）","desc":"不赶早、慢慢收行李！可以在木屋小厨房吃顿热早餐，或步行/开车去镇上吃网红早午餐（12/26 全面恢复正常营业）。退房北上机场路上顺手把油加满，时间富余就拐上 <strong>National Museum of Wildlife Art</strong> 门前露天观景平台，最后俯瞰一眼白雪茫茫的国家麋鹿保护区全景（免费，停 10 分钟即走）！","picks":["🥐 12/26 外出早餐备选（地图已标 🍽️）：木屋紧邻 Bubba's Breakfast & BBQ（100 Flat Creek Dr，步行 2 分钟）、镇上 Persephone Bakery 或 Pearl Street Bagels（07:00 开门）","⛽ 还车加油提醒：务必在 Jackson 镇北出城前（US-89 沿线加油站）加满油，机场内没有加油站！","🦌 如果前一天没看够大角羊，早上 08:30–09:15 也可再速刷一趟 5 分钟外的 National Elk Refuge Road"]},{"id":"jac_depart","day":"d4","order":17,"cat":"flight","phase":"Day 4 · 12/26（周六）悠闲退房 + 飞往拉斯维加斯（⛅ 晴间多云 0°C）","time":"10:45 还车 · 12:46 飞","mode":"drive","name":"JAC 机场还车 & 飞往拉斯维加斯（KYIAKM）","short":"JAC还车飞拉斯","en":"Jackson Hole Airport Departure (JAC -> LAS)","addr":"1250 E Airport Rd, Jackson, WY 83012","lat":43.60879,"lon":-110.73803,"hours":"AA 6422 12:46 JAC→LAX 14:35 · AA 6190 15:58 LAX→LAS 17:20","badge":"✈️ 12:46 赴拉斯维加斯","transit":"🚗 从 Cowboy Village 开车至 JAC 仅 15–18 分钟（16.5 km）；建议 10:45 抵机场还车","desc":"圣诞节次日（12/26 周六）是滑雪季出港高峰，JAC 安检通道较少，强烈建议 <strong>10:45 抵达机场还 Enterprise SUV、11:00 前过安检</strong>！安检后候机厅有巨大落地窗可一边喝咖啡一边看雪山起降，轻松飞赴温暖的拉斯维加斯（17:20 抵达 LAS，18:00 取 Hertz SUV）！","picks":["📱 12/25 中午 12:46 记得在 AA App 提前办理 KYIAKM 航班值机选座","✈️ 行程单：AA 6422（JAC 12:46 → LAX 14:35）中转 1h23m → AA 6190（LAX 15:58 → LAS 17:20）","🧥 羽绒服备装：拉斯维加斯 12/26 晚约 10°C 较温和，登机前可把最厚雪地装备塞入托运行李轻松切换沙漠模式！"]}],"bonus":[{"id":"stilson_lot","cat":"parking","tag":"12/24 缆车免费停车点","name":"Stilson 换乘中心（免费停车 + 免费接驳巴士）","short":"Stilson免费停","en":"Stilson Lot (Village Road Transit Center)","addr":"1455 Beckley Park Way, Wilson, WY 83014","lat":43.501,"lon":-110.84914,"hours":"全天免费停车（禁过夜）· 免费 START Bus 直达缆车口","desc":"2026 年 8 月刚启用全新暖气候车大厅与洗手间！位于 WY-22 与 WY-390 交口，停这里完全免费，坐免费 START 巴士约 15 分钟直达大红缆车楼门口，省下 $18–$35 停车费。","picks":["如想更省时间直达山脚，则选 Ranch Lot（$18，距缆车口 0.3 英里配免费短驳车）"]},{"id":"ranch_lot","cat":"parking","tag":"12/24 缆车推荐车场","name":"Ranch Lot 停车场（$18 + 免费短驳车到缆车口）","short":"Ranch停车场","en":"Ranch Parking Lot, Teton Village","addr":"Granite Loop Rd, Teton Village, WY 83025","lat":43.58828,"lon":-110.82077,"hours":"12/24 非高峰价 $18（06:30–13:00）· 免费短驳车 06:30–18:00","desc":"就在 Teton Village 入口处，比 Base Village 便宜近一半（$18 vs $35），且门口有极高频率的免费短驳车 2 分钟直达大红缆车底座，最兼顾省心与性价比！","picks":["停好车扫场内二维码缴费即可（12/24 非高峰价，高峰价 12/26 才开始）"]},{"id":"glacier_view","cat":"scenic","tag":"12/25 公园第1个公路观景台","name":"Glacier View Turnout（冰川观景台）","short":"冰川观景台","en":"Glacier View Turnout","addr":"US-89, Moose, WY 83012","lat":43.6909,"lon":-110.67272,"hours":"US-89 路边免费停车即拍","desc":"从 Moose 向北上 US-89 后的第一个经典 Turnout，正对大提顿主峰与提顿冰川正面，冬季雪原前景极为干净。","picks":["零徒步，下车 3 分钟拍照即走"]},{"id":"teton_point","cat":"scenic","tag":"12/25 公园全景第2个观景台","name":"Teton Point Turnout（提顿全景台）","short":"提顿全景台","en":"Teton Point Turnout","addr":"US-89, Moose, WY 83012","lat":43.71798,"lon":-110.66022,"hours":"US-89 路边免费停车即拍","desc":"视野极其开阔的高台停车区，可将整排提顿雪山山脊线完整收进手机广角镜头。","picks":["适合用尼康 P7 远眺山脊积雪与谷底动物群"]},{"id":"jackson_dam","cat":"scenic","tag":"12/25 北线冰湖大坝","name":"Jackson Lake Dam & Signal Mountain Lodge","short":"杰克逊湖大坝","en":"Jackson Lake Dam Overlook","addr":"Teton Park Rd, Moran, WY 83013","lat":43.85727,"lon":-110.58939,"hours":"冬季除雪通车至 Signal Mountain Lodge（43.8434, -110.6114）","desc":"过 Oxbow Bend 再向西开 5 分钟即达冰封的杰克逊湖大坝！视野直望莫兰峰与宽广雪白湖面；继续开 3 分钟到 Signal Mountain Lodge 即为北段冬季道路尽头，在此调头南返。","picks":["大坝下游不冻河段常有水鸟与白头海雕出没"]},{"id":"whole_foods","cat":"supply","tag":"12/23 精品超市备选","name":"Whole Foods Market（精致熟食/热汤/烘焙）","short":"Whole Foods","en":"Whole Foods Market Jackson","addr":"1155 S Hwy 89, Jackson, WY 83001","lat":43.46356,"lon":-110.79427,"hours":"12/23 08:00–21:00 · 12/24 提前关门 · 12/25 休业","desc":"距 Hampton Inn 向南车程仅 3 分钟！想买高质量新鲜沙拉、烤鸡、牛角包、热汤或精致三明治当 12/25 车内路餐，这里最顺手。","picks":["12/23 下午一次性买齐，12/25 圣诞日闭店"]},{"id":"bapp","cat":"dining","tag":"12/23 晚餐 / 12/24 午餐首选","name":"Bapp Korean Restaurant（韩式热汤石锅拌饭）","short":"Bapp韩餐","en":"Bapp Korean Restaurant","addr":"340 W Broadway, Jackson, WY 83001","lat":43.47931,"lon":-110.76706,"hours":"4.3★ · 暖胃亚洲首选（距两家酒店均 3–5 分钟）","desc":"雪天里一口热韩汤和石锅拌饭有多幸福不必多说！价格亲民、出餐快，适合 12/23 刚落地晚饭或 12/24 下缆车午餐。","picks":["推荐：石锅拌饭（Dol Sot Bibimbap）、泡菜豆腐锅、韩式烤牛肉"]},{"id":"local_bar","cat":"dining","tag":"12/24 午餐首选（鹿角广场）","name":"Local Restaurant & Bar（鹿角广场口碑牛排汉堡）","short":"Local午餐","en":"Local Restaurant & Bar","addr":"55 N Cache St, Jackson, WY 83001","lat":43.48004,"lon":-110.76275,"hours":"4.3★ · 11:30 起营业（12/24 午市顺路雪橇）","desc":"就在鹿角广场正对面、去 532 N Cache St 雪橇签到点的必经路上！招牌怀俄明本地牧场野牛汉堡与牛排三明治口碑极稳。","picks":["吃完向北开 2 分钟即达麋鹿雪橇游客中心"]},{"id":"silver_dollar","cat":"dining","tag":"12/24 平安夜 / 12/25 圣诞自助","name":"Silver Dollar Bar & Grill（百年银元酒店餐厅）","short":"银元酒吧餐厅","en":"Silver Dollar Bar & Grill (The Wort Hotel)","addr":"50 N Glenwood St, Jackson, WY 83001","lat":43.47998,"lon":-110.76337,"hours":"4.2★ · 12/24 平安夜正常营业 · 12/25 11:00–15:30 圣诞自助餐（需电话订）","desc":"坐落在历史悠久的 Wort 酒店内，吧台镶嵌 2,032 枚 1921 年摩根银元！12/24 平安夜晚餐和 12/25 圣诞节传统自助午餐（307-732-3939 预约）都极具仪式感。","picks":["招牌：玉米牛肉三明治、烤野牛排、圣诞节限定烤火鸡与海鲜自助"]},{"id":"noodle_kitchen","cat":"dining","tag":"12/25 圣诞夜亚洲热面备选","name":"Noodle Kitchen（圣诞日开门亚洲热汤面）","short":"Noodle Kitchen","en":"Noodle Kitchen Jackson","addr":"945 W Broadway, Jackson, WY 83001","lat":43.47454,"lon":-110.78366,"hours":"4.2★ · 12/25 圣诞晚 17:00–21:00 开门","desc":"圣诞节当天全镇极少数营业的热乎亚洲面馆！玩完一天零度雪地国家公园，来碗热汤面和炒牛肉非常治愈。","picks":["点热汤面（Pho/拉面）与蒙古牛（Mongolian Beef）最稳，跳过寿司与炒饭"]},{"id":"teton_tiger","cat":"dining","tag":"12/24 平安夜亚洲热菜备选","name":"Teton Tiger（东南亚咖喱与热炒）","short":"Teton Tiger","en":"Teton Tiger","addr":"165 N Center St, Jackson, WY 83001","lat":43.4812,"lon":-110.76159,"hours":"12/24 平安夜晚市开门（17:00 起）","desc":"就在鹿角广场北侧一街区，主打印度/泰式/中式融合热炒与浓香咖喱，平安夜不想吃西餐时的绝佳替换。","picks":["推荐热咖喱、担担面与香脆炒菜"]},{"id":"bubbas","cat":"dining","tag":"12/26 早上木屋隔壁早餐","name":"Bubba's Breakfast & BBQ（就在木屋隔壁！）","short":"Bubba's早餐","en":"Bubba's Bar-B-Que Restaurant","addr":"100 Flat Creek Dr, Jackson, WY 83001","lat":43.47833,"lon":-110.76961,"hours":"12/26 早正常营业 · 距 Cowboy Village 步行 2 分钟","desc":"紧挨 Cowboy Village Resort 门口的老牌怀俄明家庭餐厅！12/26 早上退房前如果想出门吃顿热气腾腾的美式煎蛋培根早餐，走两步就到。","picks":["超近零绕路，吃完直接回木屋提箱子出发去机场"]}],"routes":{"day1":[[43.60695,-110.73451],[43.60345,-110.73437],[43.60375,-110.73569],[43.60174,-110.73656],[43.60085,-110.73386],[43.60076,-110.72421],[43.57775,-110.73285],[43.54764,-110.73287],[43.53315,-110.73935],[43.52804,-110.73988],[43.50397,-110.75844],[43.48912,-110.76232],[43.47851,-110.76238],[43.4786,-110.76996],[43.4753,-110.77535],[43.47337,-110.7889],[43.47111,-110.79136],[43.47106,-110.78978],[43.46905,-110.79002],[43.46966,-110.7889],[43.47212,-110.7882],[43.47226,-110.78926]],"day2":[[43.47106,-110.78978],[43.47111,-110.79136],[43.47367,-110.78857],[43.4798,-110.79387],[43.48042,-110.79761],[43.47826,-110.80638],[43.48304,-110.82456],[43.4854,-110.82717],[43.49389,-110.8275],[43.4961,-110.82901],[43.50014,-110.84576],[43.50265,-110.84614],[43.50108,-110.84904],[43.50265,-110.84614],[43.50865,-110.84675],[43.51419,-110.84211],[43.5306,-110.84163],[43.53402,-110.83688],[43.53934,-110.82403],[43.54117,-110.82238],[43.582,-110.82207],[43.58623,-110.81912],[43.58735,-110.82155],[43.58831,-110.82085],[43.58799,-110.81986],[43.58837,-110.8208],[43.58735,-110.82155],[43.58623,-110.81912],[43.582,-110.82207],[43.54117,-110.82238],[43.53934,-110.82403],[43.53402,-110.83688],[43.5306,-110.84163],[43.51419,-110.84211],[43.50865,-110.84675],[43.50265,-110.84614],[43.50108,-110.84904],[43.50265,-110.84614],[43.49975,-110.84584],[43.49983,-110.84259],[43.4961,-110.82901],[43.49389,-110.8275],[43.48523,-110.82711],[43.48287,-110.82403],[43.47826,-110.80638],[43.48024,-110.79502],[43.47909,-110.79282],[43.47351,-110.7885],[43.4753,-110.77535],[43.47846,-110.77016],[43.47724,-110.76863],[43.47853,-110.76784],[43.47851,-110.76238],[43.48207,-110.76238]],"day3_elkrd":[[43.47996,-110.76178],[43.47998,-110.752],[43.48014,-110.74296],[43.4848,-110.7332],[43.4902,-110.7205],[43.4955,-110.7118],[43.5038,-110.7032],[43.5112,-110.6962]],"day3_grosventre":[[43.56485,-110.74828],[43.56806,-110.74326],[43.5743,-110.74356],[43.57428,-110.73203],[43.58091,-110.71847],[43.59602,-110.69942],[43.60477,-110.69244],[43.62429,-110.66458],[43.62515,-110.66081],[43.62477,-110.62537],[43.62645,-110.62375],[43.64166,-110.62336],[43.63986,-110.61687],[43.63981,-110.61253],[43.64323,-110.60714],[43.64346,-110.60403],[43.64223,-110.60093],[43.64324,-110.59231],[43.64183,-110.58937],[43.6423,-110.58714],[43.63869,-110.5728],[43.63881,-110.56909],[43.63496,-110.5657],[43.63121,-110.56466],[43.63198,-110.56121],[43.6336,-110.56033],[43.63322,-110.55719]],"day3_taggart":[[43.65533,-110.71042],[43.65234,-110.71106],[43.6547,-110.71665],[43.65331,-110.71776],[43.65314,-110.71718],[43.65393,-110.71746],[43.6547,-110.71665],[43.65655,-110.71904],[43.66084,-110.72192],[43.66261,-110.72243],[43.66488,-110.72226],[43.66828,-110.7208],[43.67222,-110.72073],[43.67382,-110.7216],[43.68299,-110.73071],[43.68535,-110.73152],[43.69321,-110.73229],[43.69313,-110.73282]],"day3_us89":[[43.47724,-110.76863],[43.47851,-110.76238],[43.50346,-110.75863],[43.51901,-110.74939],[43.52771,-110.74004],[43.54667,-110.73305],[43.57691,-110.73302],[43.65093,-110.70775],[43.65533,-110.71042],[43.65093,-110.70775],[43.68186,-110.67507],[43.6909,-110.67261],[43.71794,-110.66009],[43.75376,-110.62368],[43.75676,-110.58649],[43.76972,-110.57084],[43.77651,-110.54884],[43.84005,-110.50997],[43.85358,-110.51915],[43.86615,-110.54754],[43.86607,-110.57056],[43.86946,-110.57309],[43.86322,-110.57329],[43.86149,-110.58832],[43.85721,-110.58967],[43.84643,-110.59665],[43.84331,-110.61113]],"day4":[[43.47724,-110.76863],[43.47853,-110.76784],[43.47851,-110.76238],[43.48912,-110.76232],[43.50397,-110.75844],[43.52771,-110.74004],[43.53315,-110.73935],[43.54667,-110.73305],[43.57691,-110.73302],[43.60076,-110.72421],[43.60131,-110.7355],[43.60695,-110.73451]],"closed_inner":[[43.69313,-110.73282],[43.69639,-110.73149],[43.70094,-110.72568],[43.70875,-110.72571],[43.71771,-110.72871],[43.72427,-110.72579],[43.73321,-110.7266],[43.74512,-110.72382],[43.75246,-110.71666],[43.75367,-110.7211],[43.75715,-110.71707],[43.75483,-110.72082],[43.75373,-110.72185],[43.75246,-110.71666],[43.7568,-110.71358],[43.76768,-110.7082],[43.77281,-110.71147],[43.77611,-110.71043],[43.77976,-110.71144],[43.78556,-110.70796],[43.79227,-110.6999],[43.79448,-110.68936],[43.80175,-110.68282],[43.80147,-110.67651],[43.79708,-110.6643],[43.80096,-110.65331],[43.80147,-110.64614],[43.80904,-110.62405],[43.81244,-110.61919],[43.82385,-110.61469],[43.82928,-110.61455],[43.83619,-110.61097],[43.84331,-110.61113]]},"tbd":[{"id":"tbd_dining","priority":"紧急 · 建议今晚定","title":"1. 三晚正餐 + 12/24 午餐定店与订座","detail":"12/24 平安夜（推荐 Gather / Silver Dollar / Teton Tiger）与 12/25 圣诞夜（推荐 Million Dollar Cowboy Steakhouse / Gather / Noodle Kitchen）桌位极紧，选好即可立刻在 OpenTable / Toast / Resy 锁位！12/23 晚（Bapp / Gun Barrel）和 12/24 午（Local / Persephone）现场去也较宽松。"},{"id":"tbd_pass","priority":"重要 · 省钱必看","title":"2. 国家公园 2026 非居民年票（$250/车）购买时机","detail":"2026 年非美国居民单买大提顿门票就要 $235（$35/车 + $100×2 附加费）。只要拉斯维加斯还要去红岩峡谷/死谷/锡安任意一个，买 $250/车非居民年票立刻回本！可在 Recreation.gov 线上买或 12/25 过 Moose 入口站现场刷卡买。"},{"id":"tbd_car","priority":"今晚花 2 分钟","title":"3. Enterprise 租车 Online Check-In（#1598153113）","detail":"你的邮箱今天刚收到 Enterprise 的「Check In For Your Upcoming Rental」邮件，提前点开核对驾驶人信息，明天 13:04 落地 JAC 机场提车会快很多。"},{"id":"tbd_parking","priority":"12/24 早上决定即可","title":"4. 12/24 大红缆车停车方案二选一","detail":"方案 A（省心推荐）：直接开到山脚 Ranch Lot 停（12/24 非高峰价 $18），坐免费短驳车 2 分钟到缆车口；方案 B（免费）：停 WY-22/390 交口 Stilson 换乘中心，坐免费 START Bus 15 分钟进村。"},{"id":"tbd_d3lunch","priority":"12/23 采买前决定","title":"5. 12/25 圣诞节中午：车内雪景野餐 vs 回镇吃圣诞自助","detail":"推荐车内路餐（不停顿连刷蛇河观景台 + 牛轭湾 + 杰克逊湖大坝，16:30 前轻松回木屋泡热池）；若想吃盛大圣诞午宴，需致电 Silver Dollar（307-732-3939）预订 11:00–15:30 圣诞自助，下午行程相应缩至南段。"}],"wildlife":[{"animal":"🐏 落基山大角羊（Bighorn Sheep）","prob":"命中率 ★★★★★","where":"12/25 08:30 National Elk Refuge Rd（Miller Butte 东坡）& Gros Ventre 峡谷红岩坡","tip":"尼康 P7 扫向阳岩石草坡！公羊拥有巨大螺旋弯角，12 月末正值发情季尾声极易近距离偶遇。"},{"animal":"🦌 落基山马鹿（Elk）","prob":"命中率 ★★★★★（必看）","where":"12/24 14:00 麋鹿保护区马拉雪橇 & 12/25 清晨 Elk Refuge Rd","tip":"冬季数千只马鹿聚集在保护区雪原，雪橇可近到几米内拍摄；US-89 路旁艺术馆观景台也能俯瞰鹿群。"},{"animal":"🫎 驼鹿（Moose）& 🦬 美洲野牛（Bison）","prob":"命中率 ★★★★☆","where":"12/25 09:45 Gros Ventre Rd → Kelly 河滩柳林 & Moose Junction 周边","tip":"驼鹿喜欢啃食河边深色柳枝，车内用望远镜扫灌木丛轮廓；野牛常在 Elk Refuge 东北缘与 Kelly 雪原成群觅食。"},{"animal":"🦅 白头海雕 · 🦢 黑嘴天鹅 · 🦦 河獭","prob":"命中率 ★★★★☆","where":"12/25 14:00 Oxbow Bend（牛轭湾）& Jackson Lake Dam 下游不冻水面","tip":"盯着水面冰缝找游动的水獭和洁白天鹅，抬头扫枯树最高枝丫找黑白分明的白头海雕！"}]};
+
+const DAY_LABEL = { d1: '12/23', d2: '12/24', d3: '12/25', d4: '12/26' };
+const STATE = {
+  tab: 'map', seg: 'all', tileMode: 'esri',
+  activeId: 'jac_arrive',
+  done: new Set(JSON.parse(localStorage.getItem('teton_done_2026') || '[]')),
+  userPos: null, gpsWatchId: null,
+};
+
+function saveDone() {
+  localStorage.setItem('teton_done_2026', JSON.stringify([...STATE.done]));
+  document.getElementById('doneBadge').textContent = `已打卡 ${STATE.done.size}/${D.stops.length}`;
+}
+
+function updateClock() {
+  try {
+    const str = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    document.getElementById('mstClock').textContent = `山地 ${str}`;
+  } catch (e) {}
+}
+updateClock(); setInterval(updateClock, 30000);
+
+function gmapCoordUrl(item) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lon}&travelmode=driving`;
+}
+function gmapPinUrl(item) {
+  return `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lon}`;
+}
+function amapCoordUrl(item) {
+  return `https://maps.apple.com/?daddr=${item.lat},${item.lon}&q=${encodeURIComponent(item.en)}&dirflg=d`;
+}
+
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function distFromUser(lat, lon) {
+  if (!STATE.userPos) return '';
+  const m = haversineM(STATE.userPos.lat, STATE.userPos.lon, lat, lon);
+  return m < 1000 ? `📍距你 ${m}m` : `📍距你 ${(m/1000).toFixed(1)}km`;
+}
+
+// ==================== FREE ZERO-API-KEY LEAFLET MAP + OFFLINE SPATIAL BASE ====================
+const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([43.62, -110.70], 10);
+
+map.createPane('spatialPane');
+map.getPane('spatialPane').style.zIndex = 150;
+map.getPane('spatialPane').style.pointerEvents = 'none';
+const spatialGroup = L.layerGroup().addTo(map);
+// Offline spatial geography backdrop (Teton Range, Jackson Lake, Snake River, National Elk Refuge)
+L.polygon([[43.92,-110.90],[43.92,-110.74],[43.62,-110.79],[43.54,-110.89]], { pane:'spatialPane', color:'#CBD5E1', weight:1, fillColor:'#E2E8F0', fillOpacity:0.8 }).addTo(spatialGroup);
+L.polygon([[43.94,-110.72],[43.94,-110.60],[43.85,-110.59],[43.84,-110.69]], { pane:'spatialPane', color:'none', fillColor:'#BAE6FD', fillOpacity:0.9 }).addTo(spatialGroup);
+L.polygon([[43.56,-110.74],[43.56,-110.66],[43.48,-110.68],[43.48,-110.75]], { pane:'spatialPane', color:'#BBF7D0', weight:1, fillColor:'#DCFCE7', fillOpacity:0.75 }).addTo(spatialGroup);
+L.polyline([[43.86,-110.59],[43.86,-110.54],[43.83,-110.52],[43.75,-110.62],[43.65,-110.71],[43.55,-110.78],[43.46,-110.82]], { pane:'spatialPane', color:'#7DD3FC', weight:4, opacity:0.85 }).addTo(spatialGroup);
+[
+  [43.741, -110.802, '🏔️ Grand Teton 主峰 4199m'],
+  [43.885, -110.655, 'Jackson Lake 杰克逊湖'],
+  [43.525, -110.705, '🦌 National Elk Refuge 麋鹿保护区'],
+  [43.760, -110.725, '⛔ Teton Park Rd 中段冬季封路'],
+].forEach(([lat, lon, txt]) => {
+  L.marker([lat, lon], { pane:'spatialPane', interactive:false, icon:L.divIcon({ className:'', html:`<div class="sp-lbl">${txt}</div>`, iconSize:[160,16], iconAnchor:[80,8] }) }).addTo(spatialGroup);
+});
+
+const esriLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
+const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© Esri · OSM · 免Key地图').addTo(map);
+
+function syncZoomClass() {
+  document.getElementById('map').classList.toggle('zoom-detail', map.getZoom() >= 13);
+}
+map.on('zoomend', syncZoomClass);
+
+// ==================== WINTER ROUTE LAYERS ====================
+const routeLayer = L.layerGroup().addTo(map);
+function drawPolyline(pts, color, weight, dashArray, opacity = 0.9) {
+  if (!pts || !pts.length) return;
+  L.polyline(pts, { color: '#FFFFFF', weight: weight + 3, opacity: 0.78 }).addTo(routeLayer);
+  L.polyline(pts, { color, weight, dashArray: dashArray || null, opacity }).addTo(routeLayer);
+}
+
+function renderRoutes() {
+  routeLayer.clearLayers();
+  const s = STATE.seg;
+  // Always show winter-closed Inner Teton Park Rd reference when viewing all or d3
+  if (s === 'all' || s === 'd3') {
+    L.polyline(D.routes.closed_inner, { color: '#64748B', weight: 3, dashArray: '4 7', opacity: 0.72 }).addTo(routeLayer);
+  }
+  if (s === 'all' || s === 'd1') drawPolyline(D.routes.day1, '#0369A1', 3.6, null, 0.85);
+  if (s === 'all' || s === 'd2') drawPolyline(D.routes.day2, '#B50938', 3.8, '8 6', 0.88);
+  if (s === 'all' || s === 'd3') {
+    drawPolyline(D.routes.day3_us89, '#0F5132', 4.2, null, 0.92);
+    drawPolyline(D.routes.day3_grosventre, '#0F766E', 3.8, null, 0.9);
+    drawPolyline(D.routes.day3_taggart, '#0369A1', 3.8, null, 0.9);
+    drawPolyline(D.routes.day3_elkrd, '#D97706', 3.8, null, 0.92);
+  }
+  if (s === 'd4') drawPolyline(D.routes.day4, '#1E293B', 4, '6 6', 0.88);
+}
+
+const markerLayer = L.layerGroup().addTo(map);
+function visibleStops() {
+  if (STATE.seg === 'all') return D.stops;
+  return D.stops.filter(s => s.day === STATE.seg);
+}
+
+const LBL_POS = {
+  jac_arrive: 'pos-right',
+  jac_depart: 'pos-right',
+  hampton_in: 'pos-left',
+  grocery_run: 'pos-right',
+  d1_dinner: 'pos-left',
+  d2_tram: 'pos-top',
+  d2_lunch_sq: 'pos-right',
+  elk_sleigh: 'pos-top',
+  cowboy_in: 'pos-left',
+  d2_dinner: 'pos-right',
+  elk_rd: 'pos-right',
+  gros_ventre: 'pos-top',
+  taggart_end: 'pos-left',
+  snake_river: 'pos-right',
+  oxbow_dam: 'pos-top',
+  d3_dinner: 'pos-right',
+  d4_morning: 'pos-left',
+};
+
+function renderMarkers() {
+  markerLayer.clearLayers();
+  const list = visibleStops();
+  const hasArrive = list.some(s => s.id === 'jac_arrive');
+  list.forEach(st => {
+    if (st.id === 'jac_depart' && hasArrive && STATE.activeId !== 'jac_depart') return;
+    if (st.id === 'jac_arrive' && STATE.activeId === 'jac_depart') return;
+    const done = STATE.done.has(st.id);
+    const active = STATE.activeId === st.id;
+    const lbl = done ? '✓' : (st.cat === 'hotel' ? '🏡' : (st.cat === 'flight' ? '✈️' : st.order));
+    const posCls = LBL_POS[st.id] ? ' ' + LBL_POS[st.id] : '';
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pin-num cat-${st.cat}${done ? ' done' : ''}${active ? ' active' : ''}">${lbl}</div>
+        <div class="pin-label${posCls}">${st.short}</div>
+      </div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    });
+    const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: active ? 900 : (100 - st.order) }).addTo(markerLayer);
+    m.on('click', () => focusStop(st.id, true));
+  });
+
+  D.bonus.forEach(b => {
+    const emoji = b.cat === 'dining' ? '🍽️' : (b.cat === 'parking' ? '🅿️' : (b.cat === 'supply' ? '🛒' : '📸'));
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pin-bonus cat-${b.cat}">${emoji}</div>
+        <div class="pin-label pin-bonus-lbl">${b.short}</div>
+      </div>`,
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+    const m = L.marker([b.lat, b.lon], { icon, zIndexOffset: 20 }).addTo(markerLayer);
+    m.on('click', () => openDetail(b, true));
+  });
+}
+
+function fitScope() {
+  const pts = visibleStops().map(s => [s.lat, s.lon]);
+  if (!pts.length) return;
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [28, 56], paddingBottomRight: [28, 178], maxZoom: 13 });
+}
+
+// ==================== BOTTOM SWIPE RAIL ====================
+const rail = document.getElementById('stopRail');
+let suppressSync = false;
+
+function renderRail() {
+  const list = visibleStops();
+  rail.innerHTML = '';
+  list.forEach(st => {
+    const done = STATE.done.has(st.id);
+    const uDist = distFromUser(st.lat, st.lon);
+    const card = document.createElement('div');
+    card.className = 'stop-card' + (STATE.activeId === st.id ? ' active' : '');
+    card.dataset.id = st.id;
+    card.innerHTML = `
+      <div class="sc-top">
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <span class="num-pill cat-${st.cat}">${DAY_LABEL[st.day]} · ${st.time}</span>
+          ${uDist ? `<span style="font-size:10.5px;font-weight:700;color:#0284C7;">${uDist}</span>` : ''}
+        </div>
+        <span style="font-size:10.5px;color:var(--ink3);font-weight:700;">${st.badge}</span>
+      </div>
+      <div class="sc-title">${st.order}. ${st.name}</div>
+      <div class="sc-transit">${st.transit}</div>
+      <div class="sc-picks">重点：${st.picks[0]}</div>
+      <div class="sc-actions">
+        <button class="btn-sm pri" onclick="openStopById('${st.id}')">详介 & 攻略</button>
+        <a class="btn-sm nav" href="${gmapCoordUrl(st)}" target="_blank" rel="noopener">🗺️ Google导航</a>
+        <a class="btn-sm nav" href="${amapCoordUrl(st)}" target="_blank" rel="noopener">🍎 Apple</a>
+        <button class="btn-sm${done ? ' done' : ''}" style="flex:0.75;" onclick="toggleDone('${st.id}')">${done ? '✓' : '☆'}</button>
+      </div>`;
+    rail.appendChild(card);
+  });
+}
+
+let stimer = null;
+rail.addEventListener('scroll', () => {
+  if (suppressSync) return;
+  clearTimeout(stimer);
+  stimer = setTimeout(() => {
+    const c = rail.scrollLeft + rail.clientWidth / 2;
+    let best = null, bd = Infinity;
+    rail.querySelectorAll('.stop-card').forEach(el => {
+      const d = Math.abs((el.offsetLeft + el.offsetWidth / 2) - c);
+      if (d < bd) { bd = d; best = el.dataset.id; }
+    });
+    if (best && best !== STATE.activeId) focusStop(best, false);
+  }, 120);
+}, { passive: true });
+
+function focusStop(id, scrollCard = true) {
+  const st = D.stops.find(s => s.id === id);
+  if (!st) return;
+  STATE.activeId = id;
+  renderMarkers();
+  rail.querySelectorAll('.stop-card').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+  const z = (st.day === 'd3' && st.order >= 11) ? 12 : 14;
+  map.setView([st.lat - (z >= 14 ? 0.005 : 0.02), st.lon], z, { animate: true });
+  if (scrollCard) {
+    const card = rail.querySelector(`.stop-card[data-id="${id}"]`);
+    if (card) {
+      suppressSync = true;
+      rail.scrollTo({ left: Math.max(0, card.offsetLeft - (rail.clientWidth - card.offsetWidth)/2), behavior: 'smooth' });
+      setTimeout(() => { suppressSync = false; }, 450);
+    }
+  }
+}
+
+// ==================== DETAIL SHEET ====================
+const backdrop = document.getElementById('backdrop');
+const sheet = document.getElementById('sheet');
+function closeSheet() { backdrop.classList.remove('open'); sheet.classList.remove('open'); }
+backdrop.onclick = closeSheet;
+document.getElementById('sheetClose').onclick = closeSheet;
+
+window.openStopById = function(id) {
+  const st = D.stops.find(s => s.id === id);
+  if (st) openDetail(st, false);
+};
+
+function openDetail(item, isBonus) {
+  const done = STATE.done.has(item.id);
+  const uDist = distFromUser(item.lat, item.lon);
+  const coordStr = `${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}`;
+
+  document.getElementById('sheetHead').innerHTML = `
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+      <span class="num-pill cat-${item.cat}">${isBonus ? item.tag : (DAY_LABEL[item.day] + ' · 第 ' + item.order + ' 站')}</span>
+      ${item.time ? `<span style="font-size:11px;color:var(--pine);font-weight:700;">${item.time}</span>` : ''}
+      ${uDist ? `<span style="font-size:11px;color:#0284C7;font-weight:700;">${uDist}</span>` : ''}
+    </div>
+    <div style="font-size:16.5px;font-weight:800;">${item.name}</div>
+    <div style="font-size:11.5px;color:var(--ink3);">${item.en} · ${item.addr}</div>`;
+
+  let html = `<div style="font-size:12px;font-weight:700;color:var(--teal);background:var(--teal-soft);padding:6px 10px;border-radius:9px;margin-bottom:8px;">🕒 ${item.hours}</div>`;
+  if (item.transit) html += `<div style="font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:6px 10px;border-radius:9px;margin-bottom:10px;">${item.transit}</div>`;
+  html += `<p style="font-size:13.4px;color:var(--ink);line-height:1.65;margin:0 0 10px;">${item.desc}</p>`;
+  if (item.picks && item.picks.length) {
+    html += `<div class="pick-box"><h4>✨ 必看重点 & 实用提示</h4><ul>${item.picks.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+  }
+  html += `<div style="font-size:11px;color:var(--ink3);margin:8px 0 4px;">GPS 精准坐标：<code>${coordStr}</code></div>`;
+  html += `<div style="display:flex;gap:7px;margin-top:8px;">
+    <a class="btn-sm nav" style="height:38px;" href="${gmapCoordUrl(item)}" target="_blank" rel="noopener">🚗 Google 自驾导航</a>
+    <a class="btn-sm nav" style="height:38px;" href="${amapCoordUrl(item)}" target="_blank" rel="noopener">🍎 Apple 地图导航</a>
+  </div>`;
+  if (!isBonus) {
+    html += `<button class="btn-sm${done ? ' done' : ' pri'}" style="width:100%;height:40px;margin-top:8px;" onclick="toggleDone('${item.id}');openStopById('${item.id}');">${done ? '✓ 已完成打卡（点击取消）' : '☆ 标记此站已完成'}</button>`;
+  }
+  document.getElementById('sheetBody').innerHTML = html;
+  backdrop.classList.add('open');
+  sheet.classList.add('open');
+}
+
+window.toggleDone = function(id) {
+  if (STATE.done.has(id)) STATE.done.delete(id); else STATE.done.add(id);
+  saveDone(); renderMarkers(); renderRail(); renderPlan();
+};
+
+// ==================== GPS ====================
+let gpsDot = null, gpsCircle = null;
+const gpsBtn = document.getElementById('gpsBtn');
+const gpsToast = document.getElementById('gpsToast');
+function showToast(m, ms = 3000) { gpsToast.textContent = m; gpsToast.classList.add('show'); if (ms > 0) setTimeout(() => gpsToast.classList.remove('show'), ms); }
+
+gpsBtn.onclick = () => {
+  if (!navigator.geolocation) { showToast('当前浏览器不支持定位'); return; }
+  if (STATE.gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(STATE.gpsWatchId); STATE.gpsWatchId = null;
+    gpsBtn.classList.remove('gps-on'); gpsBtn.textContent = '📍 我在哪';
+    if (gpsDot) { map.removeLayer(gpsDot); map.removeLayer(gpsCircle); gpsDot = null; }
+    showToast('已关闭定位'); return;
+  }
+  showToast('正在获取手机 GPS 位置...', 0);
+  gpsBtn.classList.add('gps-on'); gpsBtn.textContent = '📍 定位中';
+  let first = true;
+  STATE.gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    STATE.userPos = { lat, lon }; gpsBtn.textContent = '📍 定位开';
+    if (!gpsDot) {
+      gpsCircle = L.circle([lat, lon], { radius: Math.min(pos.coords.accuracy, 200), color: '#0284C7', fillColor: '#38BDF8', fillOpacity: 0.2, weight: 1 }).addTo(map);
+      gpsDot = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 2.5, fillColor: '#0284C7', fillOpacity: 1 }).addTo(map);
+    } else { gpsDot.setLatLng([lat, lon]); gpsCircle.setLatLng([lat, lon]); }
+    if (first) { first = false; map.setView([lat, lon], 12, { animate: true }); showToast('已定位！各站已显示实时距离'); }
+    renderRail();
+  }, () => { gpsBtn.classList.remove('gps-on'); gpsBtn.textContent = '📍 我在哪'; STATE.gpsWatchId = null; showToast('请允许浏览器位置权限'); }, { enableHighAccuracy: true, timeout: 12000 });
+};
+
+// ==================== TIMELINE VIEW ====================
+function renderPlan() {
+  const c = document.getElementById('planContainer');
+  let html = `<div class="hero">
+    <h2>🏔️ 12/23–12/26 大提顿冬季自驾导览（4天3晚）</h2>
+    <p>完全贴合你们的节奏：<strong>不滑雪、零徒步</strong>，全程暖气 SUV 除雪公路观景 + <strong>尼康 P7 望远镜观兽</strong> + <strong>24号黄金晴窗坐大红缆车</strong> + <strong>麋鹿保护区马拉雪橇</strong> + <strong>独栋木屋室内热池</strong>！</p>
+    <div class="hero-tags">
+      <span class="htag">🚙 Enterprise SUV #1598153113</span>
+      <span class="htag">🚡 12/24 晴窗大红缆车</span>
+      <span class="htag">🛷 12/24 14:00 麋鹿雪橇</span>
+      <span class="htag">🔭 尼康 P7 公路观兽</span>
+    </div>
+  </div>`;
+
+  html += `<div class="wx-strip">
+    <div class="wx-box"><div class="wx-d">12/23 周三</div><div class="wx-i">☀️</div><div class="wx-t">-9° / -17°C</div><div class="wx-n">落地采买休整</div></div>
+    <div class="wx-box best"><div class="wx-d">12/24 周四</div><div class="wx-i">☀️→🌨️</div><div class="wx-t">-3° / -8°C</div><div class="wx-n">⭐晴窗坐缆车</div></div>
+    <div class="wx-box"><div class="wx-d">12/25 周五</div><div class="wx-i">🌨️</div><div class="wx-t">0° / -7°C</div><div class="wx-n">雪景公路观兽</div></div>
+    <div class="wx-box"><div class="wx-d">12/26 周六</div><div class="wx-i">⛅</div><div class="wx-t">0° / -9°C</div><div class="wx-n">12:46 飞拉斯</div></div>
+  </div>`;
+
+  html += `<div class="book-card">
+    <h3>📋 已确认预订速查（随时截屏备用）</h3>
+    <div class="book-grid">
+      <div class="book-item"><strong>✈️ 去程航班 OPLKQM（12/23）</strong><span>AA 3232 DCA 06:58→ORD 08:20 · AA 1888 ORD 10:30→JAC 13:04</span></div>
+      <div class="book-item"><strong>🚙 租车 Enterprise（JAC 机场）</strong><span>#1598153113 · 12/23 14:00 取 → 12/26 10:45 满油还</span></div>
+      <div class="book-item"><strong>🏨 第1晚 Hampton Inn（12/23–24）</strong><span>#54152243 · 含热自助早 06:00–10:00 · 自助洗衣 · 停车 $20</span></div>
+      <div class="book-item"><strong>🏡 第2–3晚 Cowboy Village（12/24–26）</strong><span>BBE26103022668980 · 独栋木屋含小厨房 · 室内热池 · 免费停车</span></div>
+      <div class="book-item"><strong>🛷 麋鹿雪橇（12/24 14:00 场）</strong><span>13:30 到 532 N Cache St 签到 · 名 Teng Li · 现场付 $86（卡/现）</span></div>
+      <div class="book-item"><strong>✈️ 返程航班 KYIAKM（12/26）</strong><span>AA 6422 JAC 12:46→LAX 14:35 · AA 6190 LAX 15:58→LAS 17:20</span></div>
+    </div>
+  </div>`;
+
+  const phases = new Map();
+  D.stops.forEach(st => { if (!phases.has(st.phase)) phases.set(st.phase, []); phases.get(st.phase).push(st); });
+  phases.forEach((items, title) => {
+    html += `<div class="phase-card"><div class="phase-head">${title}</div>`;
+    items.forEach(st => {
+      const done = STATE.done.has(st.id);
+      const isTbd = st.cat === 'tbd';
+      html += `<div class="tl-row${done ? ' done' : ''}">
+        <button class="chk${done ? ' done' : ''}" onclick="toggleDone('${st.id}')">${done ? '✓' : ''}</button>
+        <div class="tl-body">
+          <div class="tl-top">
+            <div class="tl-name">${st.order}. ${st.name}</div>
+            <span class="tl-time${isTbd ? ' tbd' : ''}">${st.time}</span>
+          </div>
+          <div class="tl-mode">${st.transit}</div>
+          <div class="tl-desc">${st.desc}</div>
+          <ul class="tl-picks">${st.picks.map(p => `<li>${p}</li>`).join('')}</ul>
+          <div class="tl-btns">
+            <button class="mini-btn pine" onclick="jumpToMap('${st.id}')">📍 地图看点</button>
+            <a class="mini-btn blue" href="${gmapCoordUrl(st)}" target="_blank" rel="noopener">🗺️ Google 导航</a>
+            <a class="mini-btn blue" href="${amapCoordUrl(st)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `<div class="tip-box">
+    <h4>❄️ 大提顿冬季自驾铁律 & 避坑清单</h4>
+    <p>① <strong>冬季封路勿误闯</strong>：公园内线 <strong>Teton Park Rd 中段</strong>（Taggart Lake 至 Signal Mtn）、<strong>Moose-Wilson Rd 中段</strong>、<strong>Mormon Row 网红谷仓</strong>、<strong>Schwabacher Landing</strong> 与 <strong>Signal Mtn 山顶路</strong> 冬季均禁车，导航请务必按本页标好的除雪主线走！<br>
+    ② <strong>离线地图 + 满油出发</strong>：进入国家公园北段（Snake River Overlook → Oxbow Bend）几乎无手机信号，12/23 晚务必提前下好离线地图；油箱到半箱即加。<br>
+    ③ <strong>Astoria 露天温泉闭馆</strong>：已核实 Astoria Hot Springs 12/23–25 连休 3 天，泡热池直接安心用 Cowboy Village 自带 40°C 室内热池！</p>
+  </div>`;
+  c.innerHTML = html;
+}
+
+// ==================== TBD + WILDLIFE + DINING LIST VIEW ====================
+function renderList() {
+  const c = document.getElementById('listContainer');
+  let html = `<div class="sec-title">⏳ 待定事项清单（共 ${D.tbd.length} 项）</div>`;
+  D.tbd.forEach(t => {
+    html += `<div class="tbd-card">
+      <div class="tbd-tag">${t.priority}</div>
+      <div style="font-size:14.2px;font-weight:800;color:var(--ink);margin-bottom:3px;">${t.title}</div>
+      <div style="font-size:12.3px;color:var(--ink2);line-height:1.58;">${t.detail}</div>
+    </div>`;
+  });
+
+  html += `<div class="sec-title">🔭 尼康 P7 望远镜 · 冬季观兽雷达</div>`;
+  D.wildlife.forEach(w => {
+    html += `<div class="wild-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+        <strong style="font-size:14px;">${w.animal}</strong>
+        <span style="font-size:11px;font-weight:700;color:var(--pine);">${w.prob}</span>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:3px;">📍 ${w.where}</div>
+      <div style="font-size:12px;color:var(--ink2);">${w.tip}</div>
+    </div>`;
+  });
+
+  html += `<div class="sec-title">🍽️ 2026 圣诞实测营业餐厅 · 停车 · 补给坐标</div>`;
+  D.bonus.forEach(it => {
+    html += `<div class="phase-card" style="padding:11px 13px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <span class="num-pill cat-${it.cat}">${it.tag}</span>
+        <span style="font-size:10.8px;color:var(--ink3);">${it.hours}</span>
+      </div>
+      <div style="font-size:14.8px;font-weight:800;">${it.name}</div>
+      <div style="font-size:11.3px;color:var(--ink3);margin-bottom:5px;">${it.addr} · <code>${it.lat.toFixed(4)}, ${it.lon.toFixed(4)}</code></div>
+      <div style="font-size:12.3px;color:var(--ink2);margin-bottom:8px;">${it.desc}</div>
+      <div class="tl-btns">
+        <button class="mini-btn pine" onclick="jumpBonus('${it.id}')">📍 地图定位</button>
+        <a class="mini-btn blue" href="${gmapPinUrl(it)}" target="_blank" rel="noopener">🗺️ Google 坐标</a>
+        <a class="mini-btn blue" href="${amapCoordUrl(it)}" target="_blank" rel="noopener">🍎 Apple 导航</a>
+      </div>
+    </div>`;
+  });
+  c.innerHTML = html;
+}
+
+window.jumpToMap = function(id) {
+  const st = D.stops.find(x => x.id === id);
+  if (st && STATE.seg !== 'all' && STATE.seg !== st.day) {
+    STATE.seg = st.day;
+    document.querySelectorAll('#mapFilterBar .chip[data-seg]').forEach(x => x.classList.toggle('active', x.dataset.seg === STATE.seg));
+    renderRoutes(); renderMarkers(); renderRail();
+  }
+  switchTab('map');
+  setTimeout(() => focusStop(id, true), 90);
+};
+
+window.jumpBonus = function(id) {
+  const b = D.bonus.find(x => x.id === id); if (!b) return;
+  switchTab('map');
+  setTimeout(() => { map.setView([b.lat - 0.004, b.lon], 14, { animate: true }); openDetail(b, true); }, 90);
+};
+
+function switchTab(tab) {
+  STATE.tab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'map') setTimeout(() => map.invalidateSize(), 60);
+  if (tab === 'plan') renderPlan();
+  if (tab === 'list') renderList();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.querySelectorAll('#mapFilterBar .chip[data-seg]').forEach(ch => {
+  ch.onclick = () => {
+    STATE.seg = ch.dataset.seg;
+    document.querySelectorAll('#mapFilterBar .chip[data-seg]').forEach(x => x.classList.toggle('active', x === ch));
+    const list = visibleStops();
+    if (list.length) STATE.activeId = list[0].id;
+    renderRoutes(); renderMarkers(); renderRail(); fitScope();
+  };
+});
+
+document.getElementById('tileToggle').onclick = function() {
+  if (STATE.tileMode === 'esri') {
+    STATE.tileMode = 'osm'; map.removeLayer(esriLayer); osmLayer.addTo(map);
+    this.textContent = '🗺️ 切简图'; this.classList.add('gps-on');
+    showToast('已切换为 OpenStreetMap 街道底图');
+  } else if (STATE.tileMode === 'osm') {
+    STATE.tileMode = 'schematic'; map.removeLayer(osmLayer);
+    this.textContent = '🗺️ 切实景'; this.classList.add('gps-on');
+    showToast('已切换为离线空间简图（无网可用）');
+  } else {
+    STATE.tileMode = 'esri'; esriLayer.addTo(map);
+    this.textContent = '🗺️ 切OSM'; this.classList.remove('gps-on');
+    showToast('已切换为 Esri 免费地形底图');
+  }
+};
+document.getElementById('fitBtn').onclick = fitScope;
+
+function syncViewport() {
+  if (typeof map !== 'undefined' && map && map.invalidateSize) map.invalidateSize(false);
+}
+window.addEventListener('resize', () => setTimeout(syncViewport, 80));
+window.addEventListener('orientationchange', () => setTimeout(syncViewport, 180));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(syncViewport, 80));
+
+saveDone();
+renderRoutes();
+renderMarkers();
+renderRail();
+fitScope();
+syncZoomClass();
+setTimeout(syncViewport, 80);
+
+if (location.hash) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('tab')) switchTab(p.get('tab'));
+  if (p.get('day')) {
+    const btn = document.querySelector(`#mapFilterBar .chip[data-seg="${p.get('day')}"]`);
+    if (btn) btn.click();
+  }
+  if (p.get('stop')) setTimeout(() => openStopById(p.get('stop')), 250);
+}
+</script>
+</body>
+</html>
